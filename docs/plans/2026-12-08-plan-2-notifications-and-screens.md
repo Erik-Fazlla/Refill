@@ -3865,3 +3865,13 @@ Built inline in one pass (Tasks 1–14); `flutter analyze` clean, 99 tests, rele
 | 10 | Controller leaks, Loader race and endless spinner on error | Fixed onboarding dispose, Loader generation guard + error text; dialog controllers left (short-lived) |
 
 Remaining before merge: Task 15 device check on the Xiaomi (Erik), Task 17 README with screenshots.
+
+## Device check (Task 15), in progress
+
+**2026-12-08, Redmi Note 13 Pro+ (23090RA98G), HyperOS / Android 16, release APK 0ea7d86:**
+- Installed over USB after turning on Developer options → Install via USB and accepting the on-phone prompt (first attempts failed with `INSTALL_FAILED_USER_RESTRICTED`).
+- App starts with no crash in logcat; onboarding renders in dark mode with Inter.
+- Erik: the in-app logic works.
+- Not tested yet (past bedtime, no reminders due): checklist items 2–11 (checkpoints, buttons with the app closed, Later, nudge, supplements, day-end, reboot, battery saver, goal reached). **Resume 2026-12-09.**
+
+`adb` is at `D:\SDKs\Android\platform-tools\adb.exe` (not on PATH).
