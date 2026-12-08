@@ -1,0 +1,31 @@
+import '../../core/labels.dart';
+import '../../engine/refill_engine.dart';
+
+enum TimelineState { done, next, upcoming }
+
+class TimelineItem {
+  const TimelineItem({required this.at, required this.label, required this.state, this.supplementId});
+
+  final DateTime at;
+  final String label;
+  final TimelineState state;
+
+  /// Set for a supplement that can still be marked taken.
+  final int? supplementId;
+}
+
+List<TimelineItem> buildTimeline(TodaySnapshot snap) => [
+      for (var i = 0; i < snap.plan.checkpoints.length; i++)
+        TimelineItem(
+          at: snap.plan.checkpoints[i].at,
+          label: checkpointTitle(snap.plan.checkpoints[i]),
+          state: i == 0 ? TimelineState.next : TimelineState.upcoming,
+        ),
+      for (final sup in snap.supplements)
+        TimelineItem(
+          at: sup.at,
+          label: '${sup.spec.name} · ${sup.spec.dose}',
+          state: sup.done ? TimelineState.done : TimelineState.upcoming,
+          supplementId: sup.done ? null : sup.spec.id,
+        ),
+    ]..sort((a, b) => a.at.compareTo(b.at));

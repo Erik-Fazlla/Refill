@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:refill/app/app_scope.dart';
+import 'package:refill/core/day_window.dart';
+import 'package:refill/core/models.dart';
+import 'package:refill/features/today/today_screen.dart';
+import 'package:refill/ui/theme.dart';
+
+import '../support/app_harness.dart';
+
+void main() {
+  testWidgets('quick-add and bottle answers write through the engine', (tester) async {
+    final h = AppHarness();
+    addTearDown(h.dispose);
+    await tester.runAsync(() => h.repo.saveSettings(
+        const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439)));
+    await tester.pumpWidget(AppScope(
+      services: h.services,
+      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: TodayScreen())),
+    ));
+    await settle(tester);
+    expect(find.textContaining('of 2000 ml', findRichText: true), findsOneWidget);
+    expect(find.text('Notifications are off'), findsOneWidget); // FakePlatform starts denied
+
+    await tester.tap(find.text('+ Glass 250'));
+    await settle(tester);
+    await tester.tap(find.text('At ½'));
+    await settle(tester);
+
+    final day = logicalDayFor(DateTime.now(), 0);
+    expect(await tester.runAsync(() => h.repo.consumedMl(day)), 625);
+    expect(find.textContaining('625', findRichText: true), findsOneWidget);
+  });
+}
