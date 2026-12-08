@@ -635,11 +635,11 @@ class $IntakeEntriesTable extends IntakeEntries
     'logicalDay',
   );
   @override
-  late final GeneratedColumn<DateTime> logicalDay = GeneratedColumn<DateTime>(
+  late final GeneratedColumn<int> logicalDay = GeneratedColumn<int>(
     'logical_day',
     aliasedName,
     false,
-    type: DriftSqlType.dateTime,
+    type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
   static const VerificationMeta _atMeta = const VerificationMeta('at');
@@ -745,7 +745,7 @@ class $IntakeEntriesTable extends IntakeEntries
         data['${effectivePrefix}id'],
       )!,
       logicalDay: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
+        DriftSqlType.int,
         data['${effectivePrefix}logical_day'],
       )!,
       at: attachedDatabase.typeMapping.read(
@@ -780,7 +780,9 @@ class $IntakeEntriesTable extends IntakeEntries
 
 class IntakeRow extends DataClass implements Insertable<IntakeRow> {
   final int id;
-  final DateTime logicalDay;
+
+  /// [dayKey] of the logical day (yyyymmdd), stable across timezone changes.
+  final int logicalDay;
   final DateTime at;
   final int ml;
   final IntakeSource source;
@@ -797,7 +799,7 @@ class IntakeRow extends DataClass implements Insertable<IntakeRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['logical_day'] = Variable<DateTime>(logicalDay);
+    map['logical_day'] = Variable<int>(logicalDay);
     map['at'] = Variable<DateTime>(at);
     map['ml'] = Variable<int>(ml);
     {
@@ -831,7 +833,7 @@ class IntakeRow extends DataClass implements Insertable<IntakeRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return IntakeRow(
       id: serializer.fromJson<int>(json['id']),
-      logicalDay: serializer.fromJson<DateTime>(json['logicalDay']),
+      logicalDay: serializer.fromJson<int>(json['logicalDay']),
       at: serializer.fromJson<DateTime>(json['at']),
       ml: serializer.fromJson<int>(json['ml']),
       source: $IntakeEntriesTable.$convertersource.fromJson(
@@ -845,7 +847,7 @@ class IntakeRow extends DataClass implements Insertable<IntakeRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'logicalDay': serializer.toJson<DateTime>(logicalDay),
+      'logicalDay': serializer.toJson<int>(logicalDay),
       'at': serializer.toJson<DateTime>(at),
       'ml': serializer.toJson<int>(ml),
       'source': serializer.toJson<String>(
@@ -857,7 +859,7 @@ class IntakeRow extends DataClass implements Insertable<IntakeRow> {
 
   IntakeRow copyWith({
     int? id,
-    DateTime? logicalDay,
+    int? logicalDay,
     DateTime? at,
     int? ml,
     IntakeSource? source,
@@ -917,7 +919,7 @@ class IntakeRow extends DataClass implements Insertable<IntakeRow> {
 
 class IntakeEntriesCompanion extends UpdateCompanion<IntakeRow> {
   final Value<int> id;
-  final Value<DateTime> logicalDay;
+  final Value<int> logicalDay;
   final Value<DateTime> at;
   final Value<int> ml;
   final Value<IntakeSource> source;
@@ -932,7 +934,7 @@ class IntakeEntriesCompanion extends UpdateCompanion<IntakeRow> {
   });
   IntakeEntriesCompanion.insert({
     this.id = const Value.absent(),
-    required DateTime logicalDay,
+    required int logicalDay,
     required DateTime at,
     required int ml,
     required IntakeSource source,
@@ -943,7 +945,7 @@ class IntakeEntriesCompanion extends UpdateCompanion<IntakeRow> {
        source = Value(source);
   static Insertable<IntakeRow> custom({
     Expression<int>? id,
-    Expression<DateTime>? logicalDay,
+    Expression<int>? logicalDay,
     Expression<DateTime>? at,
     Expression<int>? ml,
     Expression<String>? source,
@@ -961,7 +963,7 @@ class IntakeEntriesCompanion extends UpdateCompanion<IntakeRow> {
 
   IntakeEntriesCompanion copyWith({
     Value<int>? id,
-    Value<DateTime>? logicalDay,
+    Value<int>? logicalDay,
     Value<DateTime>? at,
     Value<int>? ml,
     Value<IntakeSource>? source,
@@ -984,7 +986,7 @@ class IntakeEntriesCompanion extends UpdateCompanion<IntakeRow> {
       map['id'] = Variable<int>(id.value);
     }
     if (logicalDay.present) {
-      map['logical_day'] = Variable<DateTime>(logicalDay.value);
+      map['logical_day'] = Variable<int>(logicalDay.value);
     }
     if (at.present) {
       map['at'] = Variable<DateTime>(at.value);
@@ -1459,11 +1461,11 @@ class $SupplementLogsTable extends SupplementLogs
     'logicalDay',
   );
   @override
-  late final GeneratedColumn<DateTime> logicalDay = GeneratedColumn<DateTime>(
+  late final GeneratedColumn<int> logicalDay = GeneratedColumn<int>(
     'logical_day',
     aliasedName,
     false,
-    type: DriftSqlType.dateTime,
+    type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
   @override
@@ -1549,7 +1551,7 @@ class $SupplementLogsTable extends SupplementLogs
         data['${effectivePrefix}supplement_id'],
       )!,
       logicalDay: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
+        DriftSqlType.int,
         data['${effectivePrefix}logical_day'],
       )!,
       status: $SupplementLogsTable.$converterstatus.fromSql(
@@ -1578,7 +1580,9 @@ class SupplementLogRow extends DataClass
     implements Insertable<SupplementLogRow> {
   final int id;
   final int supplementId;
-  final DateTime logicalDay;
+
+  /// [dayKey] of the logical day (yyyymmdd), stable across timezone changes.
+  final int logicalDay;
   final SupplementStatus status;
   final DateTime at;
   const SupplementLogRow({
@@ -1593,7 +1597,7 @@ class SupplementLogRow extends DataClass
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['supplement_id'] = Variable<int>(supplementId);
-    map['logical_day'] = Variable<DateTime>(logicalDay);
+    map['logical_day'] = Variable<int>(logicalDay);
     {
       map['status'] = Variable<String>(
         $SupplementLogsTable.$converterstatus.toSql(status),
@@ -1621,7 +1625,7 @@ class SupplementLogRow extends DataClass
     return SupplementLogRow(
       id: serializer.fromJson<int>(json['id']),
       supplementId: serializer.fromJson<int>(json['supplementId']),
-      logicalDay: serializer.fromJson<DateTime>(json['logicalDay']),
+      logicalDay: serializer.fromJson<int>(json['logicalDay']),
       status: $SupplementLogsTable.$converterstatus.fromJson(
         serializer.fromJson<String>(json['status']),
       ),
@@ -1634,7 +1638,7 @@ class SupplementLogRow extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'supplementId': serializer.toJson<int>(supplementId),
-      'logicalDay': serializer.toJson<DateTime>(logicalDay),
+      'logicalDay': serializer.toJson<int>(logicalDay),
       'status': serializer.toJson<String>(
         $SupplementLogsTable.$converterstatus.toJson(status),
       ),
@@ -1645,7 +1649,7 @@ class SupplementLogRow extends DataClass
   SupplementLogRow copyWith({
     int? id,
     int? supplementId,
-    DateTime? logicalDay,
+    int? logicalDay,
     SupplementStatus? status,
     DateTime? at,
   }) => SupplementLogRow(
@@ -1697,7 +1701,7 @@ class SupplementLogRow extends DataClass
 class SupplementLogsCompanion extends UpdateCompanion<SupplementLogRow> {
   final Value<int> id;
   final Value<int> supplementId;
-  final Value<DateTime> logicalDay;
+  final Value<int> logicalDay;
   final Value<SupplementStatus> status;
   final Value<DateTime> at;
   const SupplementLogsCompanion({
@@ -1710,7 +1714,7 @@ class SupplementLogsCompanion extends UpdateCompanion<SupplementLogRow> {
   SupplementLogsCompanion.insert({
     this.id = const Value.absent(),
     required int supplementId,
-    required DateTime logicalDay,
+    required int logicalDay,
     required SupplementStatus status,
     required DateTime at,
   }) : supplementId = Value(supplementId),
@@ -1720,7 +1724,7 @@ class SupplementLogsCompanion extends UpdateCompanion<SupplementLogRow> {
   static Insertable<SupplementLogRow> custom({
     Expression<int>? id,
     Expression<int>? supplementId,
-    Expression<DateTime>? logicalDay,
+    Expression<int>? logicalDay,
     Expression<String>? status,
     Expression<DateTime>? at,
   }) {
@@ -1736,7 +1740,7 @@ class SupplementLogsCompanion extends UpdateCompanion<SupplementLogRow> {
   SupplementLogsCompanion copyWith({
     Value<int>? id,
     Value<int>? supplementId,
-    Value<DateTime>? logicalDay,
+    Value<int>? logicalDay,
     Value<SupplementStatus>? status,
     Value<DateTime>? at,
   }) {
@@ -1759,7 +1763,7 @@ class SupplementLogsCompanion extends UpdateCompanion<SupplementLogRow> {
       map['supplement_id'] = Variable<int>(supplementId.value);
     }
     if (logicalDay.present) {
-      map['logical_day'] = Variable<DateTime>(logicalDay.value);
+      map['logical_day'] = Variable<int>(logicalDay.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(
@@ -2533,7 +2537,7 @@ typedef $$SettingsTableTableProcessedTableManager =
 typedef $$IntakeEntriesTableCreateCompanionBuilder =
     IntakeEntriesCompanion Function({
       Value<int> id,
-      required DateTime logicalDay,
+      required int logicalDay,
       required DateTime at,
       required int ml,
       required IntakeSource source,
@@ -2542,7 +2546,7 @@ typedef $$IntakeEntriesTableCreateCompanionBuilder =
 typedef $$IntakeEntriesTableUpdateCompanionBuilder =
     IntakeEntriesCompanion Function({
       Value<int> id,
-      Value<DateTime> logicalDay,
+      Value<int> logicalDay,
       Value<DateTime> at,
       Value<int> ml,
       Value<IntakeSource> source,
@@ -2563,7 +2567,7 @@ class $$IntakeEntriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get logicalDay => $composableBuilder(
+  ColumnFilters<int> get logicalDay => $composableBuilder(
     column: $table.logicalDay,
     builder: (column) => ColumnFilters(column),
   );
@@ -2604,7 +2608,7 @@ class $$IntakeEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get logicalDay => $composableBuilder(
+  ColumnOrderings<int> get logicalDay => $composableBuilder(
     column: $table.logicalDay,
     builder: (column) => ColumnOrderings(column),
   );
@@ -2642,7 +2646,7 @@ class $$IntakeEntriesTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get logicalDay => $composableBuilder(
+  GeneratedColumn<int> get logicalDay => $composableBuilder(
     column: $table.logicalDay,
     builder: (column) => column,
   );
@@ -2696,7 +2700,7 @@ class $$IntakeEntriesTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<DateTime> logicalDay = const Value.absent(),
+                Value<int> logicalDay = const Value.absent(),
                 Value<DateTime> at = const Value.absent(),
                 Value<int> ml = const Value.absent(),
                 Value<IntakeSource> source = const Value.absent(),
@@ -2712,7 +2716,7 @@ class $$IntakeEntriesTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                required DateTime logicalDay,
+                required int logicalDay,
                 required DateTime at,
                 required int ml,
                 required IntakeSource source,
@@ -3085,7 +3089,7 @@ typedef $$SupplementLogsTableCreateCompanionBuilder =
     SupplementLogsCompanion Function({
       Value<int> id,
       required int supplementId,
-      required DateTime logicalDay,
+      required int logicalDay,
       required SupplementStatus status,
       required DateTime at,
     });
@@ -3093,7 +3097,7 @@ typedef $$SupplementLogsTableUpdateCompanionBuilder =
     SupplementLogsCompanion Function({
       Value<int> id,
       Value<int> supplementId,
-      Value<DateTime> logicalDay,
+      Value<int> logicalDay,
       Value<SupplementStatus> status,
       Value<DateTime> at,
     });
@@ -3144,7 +3148,7 @@ class $$SupplementLogsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get logicalDay => $composableBuilder(
+  ColumnFilters<int> get logicalDay => $composableBuilder(
     column: $table.logicalDay,
     builder: (column) => ColumnFilters(column),
   );
@@ -3198,7 +3202,7 @@ class $$SupplementLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get logicalDay => $composableBuilder(
+  ColumnOrderings<int> get logicalDay => $composableBuilder(
     column: $table.logicalDay,
     builder: (column) => ColumnOrderings(column),
   );
@@ -3249,7 +3253,7 @@ class $$SupplementLogsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get logicalDay => $composableBuilder(
+  GeneratedColumn<int> get logicalDay => $composableBuilder(
     column: $table.logicalDay,
     builder: (column) => column,
   );
@@ -3316,7 +3320,7 @@ class $$SupplementLogsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> supplementId = const Value.absent(),
-                Value<DateTime> logicalDay = const Value.absent(),
+                Value<int> logicalDay = const Value.absent(),
                 Value<SupplementStatus> status = const Value.absent(),
                 Value<DateTime> at = const Value.absent(),
               }) => SupplementLogsCompanion(
@@ -3330,7 +3334,7 @@ class $$SupplementLogsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required int supplementId,
-                required DateTime logicalDay,
+                required int logicalDay,
                 required SupplementStatus status,
                 required DateTime at,
               }) => SupplementLogsCompanion.insert(

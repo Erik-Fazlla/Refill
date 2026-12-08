@@ -103,4 +103,21 @@ void main() {
     expect(scheduler.last.goalReached, isTrue);
     expect(scheduler.last.checkpoints, isEmpty);
   });
+
+  test('late day-end answer next morning is logged to the day it asked about', () async {
+    now = DateTime(2026, 12, 9, 7, 10); // after next wake
+    await engine.dayEndLevel(0.25, logicalDay: day);
+    expect(await repo.consumedMl(day), 563);
+    expect(await repo.consumedMl(DateTime(2026, 12, 9)), 0);
+  });
+
+  test('late supplement tap is logged to the day it asked about', () async {
+    final id = await repo.addSupplement(
+        name: 'Magnesium', dose: '200 mg', minuteOfDay: 1320, weekdays: {1, 2, 3, 4, 5, 6, 7});
+    now = DateTime(2026, 12, 9, 7, 10);
+    await engine.markSupplement(id, SupplementStatus.taken, logicalDay: day);
+    expect(await repo.doneSupplementIds(day), {id});
+    expect(await repo.doneSupplementIds(DateTime(2026, 12, 9)), isEmpty);
+  });
 }
+

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../core/day_window.dart';
 import '../core/models.dart';
 import 'database.dart';
 
@@ -39,7 +40,7 @@ class RefillRepository {
     double? bottleLevelAfter,
   }) =>
       _db.into(_db.intakeEntries).insert(IntakeEntriesCompanion.insert(
-            logicalDay: logicalDay,
+            logicalDay: dayKey(logicalDay),
             at: at,
             ml: ml,
             source: source,
@@ -48,14 +49,14 @@ class RefillRepository {
 
   Future<int> consumedMl(DateTime logicalDay) async {
     final rows = await (_db.select(_db.intakeEntries)
-          ..where((t) => t.logicalDay.equals(logicalDay)))
+          ..where((t) => t.logicalDay.equals(dayKey(logicalDay))))
         .get();
     return rows.fold<int>(0, (sum, r) => sum + r.ml);
   }
 
   Future<double> bottleLevel(DateTime logicalDay) async {
     final row = await (_db.select(_db.intakeEntries)
-          ..where((t) => t.logicalDay.equals(logicalDay) & t.bottleLevelAfter.isNotNull())
+          ..where((t) => t.logicalDay.equals(dayKey(logicalDay)) & t.bottleLevelAfter.isNotNull())
           ..orderBy([(t) => OrderingTerm.desc(t.at), (t) => OrderingTerm.desc(t.id)])
           ..limit(1))
         .getSingleOrNull();
@@ -104,7 +105,7 @@ class RefillRepository {
   }) =>
       _db.into(_db.supplementLogs).insert(SupplementLogsCompanion.insert(
             supplementId: supplementId,
-            logicalDay: logicalDay,
+            logicalDay: dayKey(logicalDay),
             status: status,
             at: at,
           ));
@@ -112,7 +113,7 @@ class RefillRepository {
   /// Supplements taken or skipped on [logicalDay]: both stop the reminder.
   Future<Set<int>> doneSupplementIds(DateTime logicalDay) async {
     final rows = await (_db.select(_db.supplementLogs)
-          ..where((t) => t.logicalDay.equals(logicalDay)))
+          ..where((t) => t.logicalDay.equals(dayKey(logicalDay))))
         .get();
     return {for (final r in rows) r.supplementId};
   }

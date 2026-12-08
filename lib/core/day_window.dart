@@ -6,6 +6,10 @@ DateTime logicalDayFor(DateTime at, int wakeMinute) {
   return DateTime(at.year, at.month, at.day - shift);
 }
 
+/// Timezone-independent storage key for a logical day, e.g. 20261208.
+int dayKey(DateTime logicalDay) =>
+    logicalDay.year * 10000 + logicalDay.month * 100 + logicalDay.day;
+
 /// Key instants of one logical day.
 class DayWindow {
   DayWindow({required this.logicalDay, required this.wakeMinute, required this.sleepMinute});

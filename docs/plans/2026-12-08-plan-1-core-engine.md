@@ -1587,5 +1587,11 @@ Expected: clean. If not, commit the remaining files with a message describing th
 | §6 data model | 7 |
 | §9 planner, repository and pipeline tests | 2–8 |
 
+## Review outcome (2026-12-08)
+
+Independent review after Task 9. Fixed on this branch: late answers take an explicit `logicalDay`; `logicalDay` stored as `yyyymmdd` int (timezone-safe); float clamp in `levelAfterDrinking`; checkpoint times computed from unrounded amounts; added tests (1500 ml bottle, sleep after midnight, window boundaries, 30-min gap limit, late day-end and supplement taps). 54 tests.
+
+Carried into Plan 2: (a) dedupe notification answers by notification id and retry only the replan, never the write; (b) schedule next morning's first checkpoint at day end / rollover; (c) goal-reached notification once per day via `notification_log`; (d) notifications must carry their logical day into `answerBottle` / `dayEndLevel` / `markSupplement`; (e) `Empty` assumes a refill: the button label and day-end sheet must make that explicit, or a non-refilled bottle overcounts a full bottle.
+
 Deferred to Plan 2: nudge, snooze, goal-reached notification, notification buttons, background isolate, boot/timezone rescheduling, exact-alarm fallback, `notification_log` usage, Xiaomi checklist.
 Deferred to Plan 3: all screens, history totals and streak, settings UI, weight-based goal suggestion.

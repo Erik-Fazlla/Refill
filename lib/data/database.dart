@@ -28,7 +28,8 @@ class SettingsTable extends Table {
 @DataClassName('IntakeRow')
 class IntakeEntries extends Table {
   IntColumn get id => integer().autoIncrement()();
-  DateTimeColumn get logicalDay => dateTime()();
+  /// [dayKey] of the logical day (yyyymmdd), stable across timezone changes.
+  IntColumn get logicalDay => integer()();
   DateTimeColumn get at => dateTime()();
   IntColumn get ml => integer()();
   TextColumn get source => textEnum<IntakeSource>()();
@@ -49,7 +50,8 @@ class Supplements extends Table {
 class SupplementLogs extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get supplementId => integer().references(Supplements, #id)();
-  DateTimeColumn get logicalDay => dateTime()();
+  /// [dayKey] of the logical day (yyyymmdd), stable across timezone changes.
+  IntColumn get logicalDay => integer()();
   TextColumn get status => textEnum<SupplementStatus>()();
   DateTimeColumn get at => dateTime()();
 }

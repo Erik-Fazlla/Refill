@@ -80,4 +80,39 @@ void main() {
     expect(p.checkpoints.last.targetTotalMl, 3000);
     expect(p.checkpoints.last.at, t(22, 0));
   });
+
+  test('1500 ml bottle: 750 ml steps', () {
+    const s = RefillSettings(bottleMl: 1500, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380);
+    final p = plan(now: t(7, 0), s: s);
+    expect(p.checkpoints.map((c) => c.targetTotalMl), [750, 1500, 2000]);
+    expect(p.checkpoints.map((c) => c.at), [t(12, 56), t(18, 23), t(22, 0)]);
+  });
+
+  test('sleep after midnight: plan runs past midnight', () {
+    const s = RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 600, sleepMinute: 60);
+    final p = plan(now: t(10, 0), s: s);
+    expect(p.checkpoints.first.at.isAfter(t(10, 30)), isTrue);
+    expect(p.checkpoints.last.at, DateTime(2026, 12, 9, 0, 0));
+    expect(p.checkpoints.last.targetTotalMl, 2000);
+  });
+
+  test('now exactly at reminder end: nothing left to plan', () {
+    expect(plan(now: t(22, 0), consumed: 500).checkpoints, isEmpty);
+  });
+
+  test('now exactly at reminder start plans the full day', () {
+    expect(plan(now: t(7, 30)).checkpoints.map((c) => c.at).last, t(22, 0));
+    expect(plan(now: t(7, 30)).checkpoints, hasLength(5));
+  });
+
+  test('checkpoints at the 30-minute limit keep every gap >= 30 minutes', () {
+    const s = RefillSettings(bottleMl: 60, goalMl: 100, wakeMinute: 420, sleepMinute: 1380);
+    final p = plan(now: t(20, 30), s: s); // 90 minutes left
+    expect(p.checkpoints, hasLength(3));
+    var prev = t(20, 30);
+    for (final c in p.checkpoints) {
+      expect(c.at.difference(prev).inMinutes, greaterThanOrEqualTo(30));
+      prev = c.at;
+    }
+  });
 }

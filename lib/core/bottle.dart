@@ -40,6 +40,7 @@ double levelAfterDrinking({
   required int bottleMl,
 }) {
   var remaining = level * bottleMl - drinkMl;
+  if (remaining.abs() < 1e-6) return 0;
   while (remaining < 0) {
     remaining += bottleMl;
   }

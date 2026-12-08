@@ -119,7 +119,7 @@ List<Checkpoint> _checkpoints(PlanInput input, DayWindow window, int remaining) 
         from: from,
         minutesLeft: minutesLeft,
         reachable: reachable,
-        drink: k == n ? reachable : math.min((k * step).round(), reachable),
+        exactDrink: k == n ? reachable.toDouble() : math.min(k * step, reachable.toDouble()),
       ),
   ];
 }
@@ -129,17 +129,20 @@ Checkpoint _checkpoint({
   required DateTime from,
   required int minutesLeft,
   required int reachable,
-  required int drink,
-}) =>
-    Checkpoint(
-      at: from.add(Duration(minutes: (minutesLeft * drink / reachable).round())),
-      targetTotalMl: input.consumedMl + drink,
-      targetLevel: levelAfterDrinking(
-        level: input.bottleLevel,
-        drinkMl: drink,
-        bottleMl: input.settings.bottleMl,
-      ),
-    );
+  required double exactDrink,
+}) {
+  // Time comes from the unrounded amount so rounding can't shave a gap below 30 min.
+  final drink = exactDrink.round();
+  return Checkpoint(
+    at: from.add(Duration(minutes: (minutesLeft * exactDrink / reachable).round())),
+    targetTotalMl: input.consumedMl + drink,
+    targetLevel: levelAfterDrinking(
+      level: input.bottleLevel,
+      drinkMl: drink,
+      bottleMl: input.settings.bottleMl,
+    ),
+  );
+}
 
 const mergeWindowMinutes = 30;
 

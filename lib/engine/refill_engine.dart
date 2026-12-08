@@ -38,12 +38,15 @@ class RefillEngine {
   }
 
   /// Returns null for [BottleAnswer.later]: nothing changes, the caller snoozes.
-  Future<Plan?> answerBottle(BottleAnswer answer) async {
+  ///
+  /// [logicalDay] is the day of the notification being answered; pass it so a
+  /// late tap (after the next wake time) is logged to the right day.
+  Future<Plan?> answerBottle(BottleAnswer answer, {DateTime? logicalDay}) async {
     if (answer == BottleAnswer.later) return null;
     final s = await repo.loadSettings();
     if (s == null) return null;
     final now = _now();
-    final day = logicalDayFor(now, s.wakeMinute);
+    final day = logicalDay ?? logicalDayFor(now, s.wakeMinute);
     final update = applyBottleAnswer(
       level: await repo.bottleLevel(day),
       answer: answer,
@@ -72,11 +75,11 @@ class RefillEngine {
     return replan();
   }
 
-  Future<Plan?> dayEndLevel(double reportedLevel) async {
+  Future<Plan?> dayEndLevel(double reportedLevel, {DateTime? logicalDay}) async {
     final s = await repo.loadSettings();
     if (s == null) return null;
     final now = _now();
-    final day = logicalDayFor(now, s.wakeMinute);
+    final day = logicalDay ?? logicalDayFor(now, s.wakeMinute);
     final update = applyDayEndLevel(
       level: await repo.bottleLevel(day),
       reportedLevel: reportedLevel,
@@ -92,13 +95,17 @@ class RefillEngine {
     return replan();
   }
 
-  Future<Plan?> markSupplement(int supplementId, SupplementStatus status) async {
+  Future<Plan?> markSupplement(
+    int supplementId,
+    SupplementStatus status, {
+    DateTime? logicalDay,
+  }) async {
     final s = await repo.loadSettings();
     if (s == null) return null;
     final now = _now();
     await repo.logSupplement(
       supplementId: supplementId,
-      logicalDay: logicalDayFor(now, s.wakeMinute),
+      logicalDay: logicalDay ?? logicalDayFor(now, s.wakeMinute),
       status: status,
       at: now,
     );
