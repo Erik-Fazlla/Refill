@@ -1,13 +1,59 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-void main() => runApp(const RefillApp());
+import 'app/app_scope.dart';
+import 'app/refill_app.dart';
+import 'core/day_window.dart';
+import 'core/models.dart';
+import 'data/database.dart';
+import 'data/database_file.dart';
+import 'data/refill_repository.dart';
+import 'engine/action_runner.dart';
+import 'engine/refill_engine.dart';
+import 'notify/local_reminder_scheduler.dart';
+import 'notify/platform_services.dart';
+import 'notify/reminder_specs.dart';
 
-class RefillApp extends StatelessWidget {
-  const RefillApp({super.key});
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final dbPath = await defaultDbPath();
+  final repo = RefillRepository(RefillDatabase(openRefillFile(dbPath)));
+  final plugin = FlutterLocalNotificationsPlugin();
+  final scheduler = LocalReminderScheduler(plugin, dbPath: dbPath);
+  final services = AppServices(
+    repo: repo,
+    engine: RefillEngine(repo: repo, scheduler: scheduler),
+    platform: DevicePlatformServices(plugin),
+  );
+  await LocalReminderScheduler.initialize(plugin, onResponse: (r) => _onResponse(r, services, scheduler));
+  runApp(RefillApp(services: services));
 
-  @override
-  Widget build(BuildContext context) => const MaterialApp(
-        title: 'Refill',
-        home: Scaffold(body: Center(child: Text('Refill'))),
-      );
+  final launch = await plugin.getNotificationAppLaunchDetails();
+  final response = launch?.notificationResponse;
+  if ((launch?.didNotificationLaunchApp ?? false) && response != null) {
+    await _onResponse(response, services, scheduler);
+  }
+  // App start covers reboot, timezone change and day rollover.
+  await services.engine.replan();
+  services.changed();
+}
+
+Future<void> _onResponse(
+  NotificationResponse response,
+  AppServices services,
+  LocalReminderScheduler scheduler,
+) async {
+  final payload = ReminderPayload.tryDecode(response.payload);
+  if (payload == null) return;
+  final action = ReminderAction.fromId(response.actionId);
+  if (action == null) {
+    if (payload.kind == NotificationKind.dayEnd) services.dayEndRequests.value = dayFromKey(payload.dayKey);
+    return;
+  }
+  if (action == ReminderAction.later) {
+    await scheduler.snooze(response.id, payload);
+    return;
+  }
+  await runActionWithRetry(services.engine, payload, action);
+  services.changed();
 }
