@@ -1,0 +1,83 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:refill/core/models.dart';
+import 'package:refill/core/planner.dart';
+
+const settings = RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380);
+final day = DateTime(2026, 12, 8);
+DateTime t(int h, int m) => DateTime(2026, 12, 8, h, m);
+
+Plan plan({
+  required DateTime now,
+  int consumed = 0,
+  double level = 1.0,
+  RefillSettings s = settings,
+}) =>
+    buildPlan(PlanInput(
+      settings: s,
+      logicalDay: day,
+      now: now,
+      consumedMl: consumed,
+      bottleLevel: level,
+      supplements: const [],
+      doneSupplementIds: const {},
+    ));
+
+void main() {
+  test('fresh day: half-bottle checkpoints, last at window end', () {
+    final p = plan(now: t(7, 0));
+    expect(p.checkpoints.map((c) => c.targetTotalMl), [375, 750, 1125, 1500, 2000]);
+    expect(p.checkpoints.map((c) => c.at),
+        [t(10, 13), t(12, 56), t(15, 39), t(18, 23), t(22, 0)]);
+    expect(p.checkpoints.map((c) => c.targetLevel).toList(),
+        [closeTo(0.5, 1e-9), closeTo(0.0, 1e-9), closeTo(0.5, 1e-9), closeTo(0.0, 1e-9), closeTo(1 / 3, 1e-9)]);
+    expect(p.projectedTotalMl, 2000);
+    expect(p.goalReached, isFalse);
+  });
+
+  test('ahead of pace: fewer, wider-spaced checkpoints', () {
+    final p = plan(now: t(10, 0), consumed: 1125);
+    expect(p.checkpoints.map((c) => c.targetTotalMl), [1500, 2000]);
+    expect(p.checkpoints.map((c) => c.at), [t(15, 9), t(22, 0)]);
+  });
+
+  test('behind pace: tighter gaps, never under 30 minutes', () {
+    final p = plan(now: t(18, 0), consumed: 375, level: 0.5);
+    expect(p.checkpoints.map((c) => c.targetTotalMl), [750, 1125, 1500, 2000]);
+    expect(p.checkpoints.map((c) => c.at), [t(18, 55), t(19, 51), t(20, 46), t(22, 0)]);
+    var prev = t(18, 0);
+    for (final c in p.checkpoints) {
+      expect(c.at.difference(prev).inMinutes, greaterThanOrEqualTo(30));
+      prev = c.at;
+    }
+  });
+
+  test('pace cap: cannot catch up, projects honestly', () {
+    final p = plan(now: t(21, 0), consumed: 500);
+    expect(p.checkpoints.map((c) => c.targetTotalMl), [900, 1300]);
+    expect(p.checkpoints.map((c) => c.at), [t(21, 30), t(22, 0)]);
+    expect(p.projectedTotalMl, 1300);
+    expect(p.goalReached, isFalse);
+  });
+
+  test('goal reached: no water checkpoints', () {
+    final p = plan(now: t(15, 0), consumed: 2000);
+    expect(p.checkpoints, isEmpty);
+    expect(p.goalReached, isTrue);
+    expect(p.projectedTotalMl, 2000);
+  });
+
+  test('after reminder window: no checkpoints, projection is what was drunk', () {
+    final p = plan(now: t(22, 10), consumed: 1000);
+    expect(p.checkpoints, isEmpty);
+    expect(p.projectedTotalMl, 1000);
+  });
+
+  test('small bottle, big goal: capped at 12 checkpoints with larger steps', () {
+    const s = RefillSettings(bottleMl: 330, goalMl: 3000, wakeMinute: 420, sleepMinute: 1380);
+    final p = plan(now: t(7, 0), s: s);
+    expect(p.checkpoints, hasLength(12));
+    expect(p.checkpoints.first.targetTotalMl, 250);
+    expect(p.checkpoints.last.targetTotalMl, 3000);
+    expect(p.checkpoints.last.at, t(22, 0));
+  });
+}
