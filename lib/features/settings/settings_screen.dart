@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+
+import '../../app/app_scope.dart';
+import '../../core/day_window.dart';
+import '../../core/labels.dart';
+import '../../core/models.dart';
+import '../../ui/dialogs.dart';
+import '../../ui/loader.dart';
+import '../../ui/theme.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Loader<RefillSettings?>(
+        load: (s) => s.repo.loadSettings(),
+        builder: (context, s) => s == null ? const SizedBox.shrink() : _SettingsView(settings: s),
+      );
+}
+
+class _SettingsView extends StatelessWidget {
+  const _SettingsView({required this.settings});
+
+  final RefillSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final services = AppScope.of(context);
+    final s = settings;
+
+    Future<void> save(RefillSettings next) async {
+      await services.repo.saveSettings(next);
+      await services.engine.replan();
+      services.changed();
+    }
+
+    Widget header(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+          child: Text(text, style: TextStyle(color: context.colors.muted, fontSize: 13)),
+        );
+
+    final now = DateTime.now();
+    final paused = s.quietUntil != null && now.isBefore(s.quietUntil!);
+
+    return ListView(children: [
+      header('Water'),
+      ListTile(
+        title: const Text('Bottle size'),
+        trailing: Text('${s.bottleMl} ml'),
+        onTap: () async {
+          final v = await askNumber(context, title: 'Bottle size', suffix: 'ml', initial: s.bottleMl, min: 100, max: 3000);
+          if (v != null) await save(s.copyWith(bottleMl: v));
+        },
+      ),
+      ListTile(
+        title: const Text('Daily goal'),
+        trailing: Text('${s.goalMl} ml'),
+        onTap: () async {
+          final v = await askNumber(context, title: 'Daily goal', suffix: 'ml', initial: s.goalMl, min: 500, max: 6000);
+          if (v != null) await save(s.copyWith(goalMl: v));
+        },
+      ),
+      ListTile(
+        title: const Text('Wake up'),
+        trailing: Text(minuteLabel(s.wakeMinute)),
+        onTap: () async {
+          final m = await pickMinuteOfDay(context, s.wakeMinute);
+          if (m != null) await save(s.copyWith(wakeMinute: m));
+        },
+      ),
+      ListTile(
+        title: const Text('Bedtime'),
+        trailing: Text(minuteLabel(s.sleepMinute)),
+        onTap: () async {
+          final m = await pickMinuteOfDay(context, s.sleepMinute);
+          if (m != null) await save(s.copyWith(sleepMinute: m));
+        },
+      ),
+      header('Schedule'),
+      SwitchListTile(
+        title: const Text('Reminders'),
+        value: s.remindersEnabled,
+        onChanged: (on) => save(s.copyWith(remindersEnabled: on)),
+      ),
+      ListTile(
+        title: const Text('Later snoozes for'),
+        trailing: SegmentedButton<int>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: 15, label: Text('15')),
+            ButtonSegment(value: 30, label: Text('30')),
+            ButtonSegment(value: 60, label: Text('60')),
+          ],
+          selected: {s.snoozeMinutes},
+          onSelectionChanged: (v) => save(s.copyWith(snoozeMinutes: v.first)),
+        ),
+      ),
+      ListTile(
+        title: Text(paused ? 'Paused until ${hhmm(s.quietUntil!)} tomorrow' : 'Pause for today'),
+        trailing: paused ? const Text('Resume') : null,
+        onTap: () {
+          if (paused) {
+            save(s.copyWith(clearQuiet: true));
+            return;
+          }
+          final today = logicalDayFor(now, s.wakeMinute);
+          final tomorrow = DateTime(today.year, today.month, today.day + 1);
+          save(s.copyWith(
+            quietUntil: DayWindow(logicalDay: tomorrow, wakeMinute: s.wakeMinute, sleepMinute: s.sleepMinute)
+                .reminderStart,
+          ));
+        },
+      ),
+      header('Reliability'),
+      const _ReliabilityTiles(),
+    ]);
+  }
+}
+
+class _ReliabilityTiles extends StatefulWidget {
+  const _ReliabilityTiles();
+
+  @override
+  State<_ReliabilityTiles> createState() => _ReliabilityTilesState();
+}
+
+class _ReliabilityTilesState extends State<_ReliabilityTiles> {
+  late Future<(bool, bool, bool)> _status;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _status = _load();
+  }
+
+  Future<(bool, bool, bool)> _load() async {
+    final p = AppScope.of(context).platform;
+    return (await p.notificationsAllowed(), await p.exactAllowed(), await p.isXiaomi());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).platform;
+    void refresh() => setState(() => _status = _load());
+    return FutureBuilder<(bool, bool, bool)>(
+      future: _status,
+      builder: (context, snap) {
+        final (notifications, exact, xiaomi) = snap.data ?? (true, true, false);
+        return Column(children: [
+          ListTile(
+            title: const Text('Notifications'),
+            subtitle: Text(notifications ? 'Allowed' : 'Off: Refill cannot remind you'),
+            trailing: notifications ? null : const Text('Allow'),
+            onTap: notifications ? null : () => p.requestNotifications().then((_) => refresh()),
+          ),
+          ListTile(
+            title: const Text('Exact timing'),
+            subtitle: Text(exact ? 'Allowed' : 'Off: reminders may be a few minutes late'),
+            trailing: exact ? null : const Text('Allow'),
+            onTap: exact ? null : () => p.requestExact().then((_) => refresh()),
+          ),
+          if (xiaomi) ...[
+            ListTile(title: const Text('Turn on autostart'), onTap: p.openAutostart),
+            ListTile(title: const Text('No battery restrictions'), onTap: p.openBatterySettings),
+          ],
+          ListTile(title: const Text('Send test notification'), onTap: p.sendTestNotification),
+        ]);
+      },
+    );
+  }
+}
