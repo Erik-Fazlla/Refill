@@ -19,6 +19,8 @@ class RefillRepository {
       wakeMinute: row.wakeMinute,
       sleepMinute: row.sleepMinute,
       snoozeMinutes: row.snoozeMinutes,
+      remindersEnabled: row.remindersEnabled,
+      quietUntil: row.quietUntil,
     );
   }
 
@@ -30,7 +32,60 @@ class RefillRepository {
             wakeMinute: s.wakeMinute,
             sleepMinute: s.sleepMinute,
             snoozeMinutes: Value(s.snoozeMinutes),
+            remindersEnabled: Value(s.remindersEnabled),
+            quietUntil: Value(s.quietUntil),
           ));
+
+  /// Runs [action] atomically: everything it writes is rolled back if it throws.
+  Future<T> transaction<T>(Future<T> Function() action) => _db.transaction(action);
+
+  /// Records that a notification was answered. False if it already was, so a
+  /// double tap or a retried action never writes twice.
+  Future<bool> claimAnswer({
+    required NotificationKind kind,
+    required int refId,
+    required DateTime scheduledAt,
+    required DateTime at,
+  }) async {
+    final existing = await (_db.select(_db.notificationLogs)
+          ..where((t) =>
+              t.kind.equalsValue(kind) & t.refId.equals(refId) & t.scheduledAt.equals(scheduledAt)))
+        .getSingleOrNull();
+    if (existing != null) return false;
+    await _db.into(_db.notificationLogs).insert(NotificationLogsCompanion.insert(
+          kind: kind,
+          refId: Value(refId),
+          scheduledAt: scheduledAt,
+          answeredAt: Value(at),
+        ));
+    return true;
+  }
+
+  /// Total ml per logical day (keyed by [dayKey]) from [from] to [to] inclusive.
+  Future<Map<int, int>> dailyTotals(DateTime from, DateTime to) async {
+    final rows = await (_db.select(_db.intakeEntries)
+          ..where((t) => t.logicalDay.isBetweenValues(dayKey(from), dayKey(to))))
+        .get();
+    final totals = <int, int>{};
+    for (final r in rows) {
+      totals[r.logicalDay] = (totals[r.logicalDay] ?? 0) + r.ml;
+    }
+    return totals;
+  }
+
+  Future<void> updateSupplement({
+    required int id,
+    required String name,
+    required String dose,
+    required int minuteOfDay,
+    required Set<int> weekdays,
+  }) =>
+      (_db.update(_db.supplements)..where((t) => t.id.equals(id))).write(SupplementsCompanion(
+        name: Value(name),
+        dose: Value(dose),
+        minuteOfDay: Value(minuteOfDay),
+        weekdaysMask: Value(weekdaysToMask(weekdays)),
+      ));
 
   Future<void> addIntake({
     required DateTime logicalDay,
