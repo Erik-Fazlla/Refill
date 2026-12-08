@@ -3849,7 +3849,7 @@ Then ask Erik before merging `plan-2-notifications-and-screens` into `main`; aft
 
 ## Review outcome (2026-12-08)
 
-Built inline in one pass (Tasks 1–14); `flutter analyze` clean, 99 tests, release APK builds (55.2 MB). Inter not bundled yet (download waits for Erik's OK); the theme falls back to the system font until then. One independent reviewer (flutter-reviewer). Findings:
+Built inline in one pass (Tasks 1–14); `flutter analyze` clean, 99 tests, release APK builds (55.2 MB). Inter 4.1 (Regular, Medium, SemiBold, SIL OFL) bundled after Erik approved the download. One independent reviewer (flutter-reviewer). Findings:
 
 | # | Finding | Outcome |
 |---|---|---|
@@ -3864,4 +3864,4 @@ Built inline in one pass (Tasks 1–14); `flutter analyze` clean, 99 tests, rele
 | 9 | Dark-mode contrast of bottle and chips; light muted text 3.5:1 | Fixed: dark water #2A78C4, line #B5D4F4, chip #1B4F86 + border; muted #6E6D66 |
 | 10 | Controller leaks, Loader race and endless spinner on error | Fixed onboarding dispose, Loader generation guard + error text; dialog controllers left (short-lived) |
 
-Remaining before merge: Task 15 device check on the Xiaomi (Erik), Inter font, Task 17 README with screenshots.
+Remaining before merge: Task 15 device check on the Xiaomi (Erik), Task 17 README with screenshots.
