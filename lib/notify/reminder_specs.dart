@@ -133,16 +133,32 @@ class ReminderSpec {
 }
 
 /// Every reminder for today (if not paused) and tomorrow.
+/// [upcoming] are the following days in order (slot 1, 2, ...), so reminders
+/// keep coming for a while even if the app is not opened.
 List<ReminderSpec> buildReminders({
   required Plan? today,
-  required Plan tomorrow,
+  required List<Plan> upcoming,
   required RefillSettings settings,
   required Map<int, SupplementSpec> supplements,
 }) =>
     [
       if (today != null) ..._forDay(today, 0, settings, supplements),
-      ..._forDay(tomorrow, 1, settings, supplements),
+      for (var i = 0; i < upcoming.length; i++) ..._forDay(upcoming[i], i + 1, settings, supplements),
     ];
+
+/// Snoozed copies live above this id so a replan never cancels them.
+const snoozeIdBase = 5000;
+
+int snoozeIdFor(int id) => id >= snoozeIdBase ? id : id + snoozeIdBase;
+
+/// The nudge paired with reminder [id], or null if [id] has none (or is a nudge).
+int? nudgeIdFor(int id) {
+  final base = id % snoozeIdBase;
+  final local = base % 1000;
+  if (local >= 100 && local < 400) return base + 300;
+  if (local >= 600 && local < 700) return base + 100;
+  return null;
+}
 
 List<ReminderSpec> _forDay(
   Plan plan,

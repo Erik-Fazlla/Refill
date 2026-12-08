@@ -42,7 +42,7 @@ class _TodayView extends StatelessWidget {
     Widget chip(String label, VoidCallback onTap) => ActionChip(
           label: Text(label, style: TextStyle(color: c.onChip)),
           backgroundColor: c.chip,
-          side: BorderSide.none,
+          side: BorderSide(color: c.waterLine.withValues(alpha: 0.5)),
           onPressed: onTap,
         );
 

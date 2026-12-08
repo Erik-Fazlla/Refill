@@ -26,6 +26,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _status = <String, bool>{};
   late final Future<bool> _xiaomi = AppScope.of(context).platform.isXiaomi();
 
+  @override
+  void dispose() {
+    _goal.dispose();
+    _custom.dispose();
+    super.dispose();
+  }
+
   Future<void> _finish() async {
     final s = AppScope.of(context);
     await s.repo.saveSettings(RefillSettings(

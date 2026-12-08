@@ -38,6 +38,10 @@ class TodaySnapshot {
 /// The single pipeline: every event writes to the repository, then [replan]
 /// rebuilds today's and tomorrow's reminders and hands them to the scheduler.
 /// The UI and the notification handlers both call this class.
+/// Days after today that get reminders, so they keep coming if the app
+/// is not opened for a while.
+const upcomingDays = 2;
+
 class RefillEngine {
   RefillEngine({
     required this.repo,
@@ -92,21 +96,24 @@ class RefillEngine {
     if (snap == null) return null;
     final s = snap.settings;
     final sups = await repo.activeSupplements();
-    final tomorrow = buildPlan(PlanInput(
-      settings: s,
-      logicalDay: DateTime(snap.logicalDay.year, snap.logicalDay.month, snap.logicalDay.day + 1),
-      now: snap.now,
-      consumedMl: 0,
-      bottleLevel: 1.0,
-      supplements: sups,
-      doneSupplementIds: const {},
-    ));
+    final upcoming = [
+      for (var i = 1; i <= upcomingDays; i++)
+        buildPlan(PlanInput(
+          settings: s,
+          logicalDay: DateTime(snap.logicalDay.year, snap.logicalDay.month, snap.logicalDay.day + i),
+          now: snap.now,
+          consumedMl: 0,
+          bottleLevel: 1.0,
+          supplements: sups,
+          doneSupplementIds: const {},
+        )),
+    ];
     final quiet = s.quietUntil;
     final todayOn = quiet == null || !snap.now.isBefore(quiet);
     await scheduler.apply(s.remindersEnabled
         ? buildReminders(
             today: todayOn ? snap.plan : null,
-            tomorrow: tomorrow,
+            upcoming: upcoming,
             settings: s,
             supplements: {for (final x in sups) x.id: x},
           )
@@ -179,13 +186,18 @@ class RefillEngine {
           );
           if (!first) return;
           switch (action) {
-            case ReminderAction.emptied:
-              await _writeBottle(s, now, BottleAnswer.empty, day);
-            case ReminderAction.half:
-              await _writeBottle(s, now, BottleAnswer.half, day);
+            case ReminderAction.emptied || ReminderAction.half:
+              // Stale: the bottle was already answered (in the app) after
+              // this reminder went out, so this tap would count it twice.
+              final last = await repo.lastBottleAnswerAt(day);
+              if (last != null && last.isAfter(payload.scheduledAt)) return;
+              await _writeBottle(
+                  s, now, action == ReminderAction.emptied ? BottleAnswer.empty : BottleAnswer.half, day);
             case ReminderAction.taken || ReminderAction.skip:
               final status = action == ReminderAction.taken ? SupplementStatus.taken : SupplementStatus.skipped;
+              final done = await repo.doneSupplementIds(day);
               for (final id in payload.supplementIds) {
+                if (done.contains(id)) continue;
                 await repo.logSupplement(supplementId: id, logicalDay: day, status: status, at: now);
               }
             case ReminderAction.later:

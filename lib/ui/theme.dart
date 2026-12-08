@@ -25,18 +25,18 @@ class RefillColors extends ThemeExtension<RefillColors> {
     water: Color(0xFFB5D4F4),
     waterLine: Color(0xFF378ADD),
     ink: Color(0xFF042C53),
-    muted: Color(0xFF888780),
+    muted: Color(0xFF6E6D66),
     chip: Color(0xFFE6F1FB),
     onChip: Color(0xFF0C447C),
     divider: Color(0xFFF1EFE8),
   );
 
   static const dark = RefillColors(
-    water: Color(0xFF185FA5),
-    waterLine: Color(0xFF85B7EB),
+    water: Color(0xFF2A78C4),
+    waterLine: Color(0xFFB5D4F4),
     ink: Color(0xFFE6F1FB),
     muted: Color(0xFF9A988F),
-    chip: Color(0xFF0C447C),
+    chip: Color(0xFF1B4F86),
     onChip: Color(0xFFE6F1FB),
     divider: Color(0xFF1F2B38),
   );

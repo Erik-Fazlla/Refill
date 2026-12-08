@@ -83,7 +83,9 @@ class LocalReminderScheduler implements ReminderScheduler {
   @override
   Future<void> apply(List<ReminderSpec> specs) async {
     for (final pending in await _plugin.pendingNotificationRequests()) {
-      await _plugin.cancel(pending.id);
+      // Snoozed copies are the user's own "Later" and survive replans; a
+      // stale one is harmless because the engine ignores already-answered taps.
+      if (pending.id < snoozeIdBase) await _plugin.cancel(pending.id);
     }
     final exact = await _canExact();
     final now = DateTime.now();
@@ -100,10 +102,14 @@ class LocalReminderScheduler implements ReminderScheduler {
         details(const []),
       );
 
-  /// "Later": the same reminder again after the snooze length, same id.
-  Future<void> snooze(int? id, ReminderPayload payload) async => _schedule(
+  /// "Later": the same reminder again after the snooze length, in the snooze
+  /// id range, and without the pending nudge (Later replaces it).
+  Future<void> snooze(int? id, ReminderPayload payload) async {
+    final nudge = id == null ? null : nudgeIdFor(id);
+    if (nudge != null) await _plugin.cancel(nudge);
+    await _schedule(
         ReminderSpec(
-          id: id ?? 990,
+          id: snoozeIdFor(id ?? 990),
           at: DateTime.now().add(Duration(minutes: payload.snoozeMinutes)),
           title: payload.title,
           body: payload.body,
@@ -112,6 +118,7 @@ class LocalReminderScheduler implements ReminderScheduler {
         ),
         await _canExact(),
       );
+  }
 
   Future<void> _schedule(ReminderSpec spec, bool exact) => _plugin.zonedSchedule(
         spec.id,

@@ -109,6 +109,16 @@ class RefillRepository {
     return rows.fold<int>(0, (sum, r) => sum + r.ml);
   }
 
+  /// When the bottle was last answered (notification or in-app) on [logicalDay].
+  Future<DateTime?> lastBottleAnswerAt(DateTime logicalDay) async {
+    final row = await (_db.select(_db.intakeEntries)
+          ..where((t) => t.logicalDay.equals(dayKey(logicalDay)) & t.source.equalsValue(IntakeSource.bottle))
+          ..orderBy([(t) => OrderingTerm.desc(t.at)])
+          ..limit(1))
+        .getSingleOrNull();
+    return row?.at;
+  }
+
   Future<double> bottleLevel(DateTime logicalDay) async {
     final row = await (_db.select(_db.intakeEntries)
           ..where((t) => t.logicalDay.equals(dayKey(logicalDay)) & t.bottleLevelAfter.isNotNull())

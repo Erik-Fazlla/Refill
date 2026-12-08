@@ -56,7 +56,7 @@ void main() {
   test('replan schedules today and tomorrow', () async {
     final plan = (await engine.replan())!;
     expect(plan.checkpoints, hasLength(5));
-    expect(scheduler.lastIds, containsAll([100, 104, 400, 900, 1100, 1104, 1900]));
+    expect(scheduler.lastIds, containsAll([100, 104, 400, 900, 1100, 1104, 1900, 2100, 2900]));
   });
 
   test('reminders disabled: nothing scheduled', () async {
@@ -160,6 +160,22 @@ void main() {
       await engine.handleAction(payload(), ReminderAction.emptied);
       await engine.handleAction(payload(), ReminderAction.emptied);
       expect(await repo.consumedMl(day), 750);
+    });
+
+    test('stale notification after an in-app answer does not log twice', () async {
+      now = t(10, 20);
+      await engine.answerBottle(BottleAnswer.empty);
+      now = t(10, 40);
+      await engine.handleAction(payload(), ReminderAction.emptied);
+      expect(await repo.consumedMl(day), 750);
+    });
+
+    test('supplement already marked in the app is not logged again', () async {
+      final a = await repo.addSupplement(name: 'A', dose: '1', minuteOfDay: 600, weekdays: {1, 2, 3, 4, 5, 6, 7});
+      now = t(10, 20);
+      await engine.markSupplement(a, SupplementStatus.taken);
+      await engine.handleAction(payload(kind: NotificationKind.supplement, sups: [a]), ReminderAction.taken);
+      expect(await db.select(db.supplementLogs).get(), hasLength(1));
     });
 
     test('answer for yesterday lands on yesterday', () async {

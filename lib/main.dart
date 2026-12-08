@@ -54,6 +54,10 @@ Future<void> _onResponse(
     await scheduler.snooze(response.id, payload);
     return;
   }
-  await runActionWithRetry(services.engine, payload, action);
+  try {
+    await runActionWithRetry(services.engine, payload, action);
+  } catch (_) {
+    // Reconciled by the next replan; the reminder stays answerable.
+  }
   services.changed();
 }

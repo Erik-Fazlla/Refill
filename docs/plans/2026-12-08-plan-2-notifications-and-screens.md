@@ -3844,3 +3844,24 @@ Then ask Erik before merging `plan-2-notifications-and-screens` into `main`; aft
 | §9 widget tests, on-device checklist | 8–15 |
 | §10 success criteria | 15, 17 |
 | Plan 1 review a–e | 5 (a, b, c, d), 4 + 10 labels (e) |
+
+---
+
+## Review outcome (2026-12-08)
+
+Built inline in one pass (Tasks 1–14); `flutter analyze` clean, 99 tests, release APK builds (55.2 MB). Inter not bundled yet (download waits for Erik's OK); the theme falls back to the system font until then. One independent reviewer (flutter-reviewer). Findings:
+
+| # | Finding | Outcome |
+|---|---|---|
+| 1 | "Later" snooze cancelled by the next replan | Fixed: snoozes use ids ≥ 5000 (`snoozeIdFor`), `apply` keeps them |
+| 2 | Notification still in the tray after an in-app answer logs twice | Fixed: `handleAction` ignores bottle taps older than the last bottle answer, and supplements already done today; tests added |
+| 3 | "Later" still fires the nudge | Fixed: snooze cancels `nudgeIdFor(id)` |
+| 4 | Claim transaction can hit SQLITE_BUSY_SNAPSHOT under WAL | Fixed: 3 attempts with 200/400 ms backoff |
+| 5 | Two isolates applying at once can leave stale reminders | Accepted: rare (needs a background tap during an app write); a stale reminder is harmless because of #2, and the next replan corrects it |
+| 6 | `_onResponse` could throw; failures not logged | Fixed the throw; not logging failures stays deliberate (spec coverage table) |
+| 7 | Reminders stop if the app isn't opened for 2 days | Improved: horizon is today + 2 days (`upcomingDays`); timezone change still corrects on next open |
+| 8 | No progress ring on Today | Deliberate: approved design A replaces it with the marked bottle |
+| 9 | Dark-mode contrast of bottle and chips; light muted text 3.5:1 | Fixed: dark water #2A78C4, line #B5D4F4, chip #1B4F86 + border; muted #6E6D66 |
+| 10 | Controller leaks, Loader race and endless spinner on error | Fixed onboarding dispose, Loader generation guard + error text; dialog controllers left (short-lived) |
+
+Remaining before merge: Task 15 device check on the Xiaomi (Erik), Inter font, Task 17 README with screenshots.

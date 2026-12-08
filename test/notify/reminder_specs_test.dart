@@ -21,7 +21,7 @@ Plan dayPlan({int d = 8, List<SupplementReminder> sups = const [], DateTime? day
 
 List<ReminderSpec> build({Plan? today, Plan? tomorrow}) => buildReminders(
       today: today,
-      tomorrow: tomorrow ?? dayPlan(d: 9),
+      upcoming: [tomorrow ?? dayPlan(d: 9), dayPlan(d: 10)],
       settings: settings,
       supplements: {vitD.id: vitD},
     );
@@ -72,7 +72,18 @@ void main() {
   test('tomorrow uses slot 1 ids; no today plan means only tomorrow', () {
     final specs = build(today: null);
     expect(specs.map((s) => s.id), everyElement(greaterThanOrEqualTo(1000)));
-    expect(specs.map((s) => s.id), containsAll([1100, 1101, 1400, 1401]));
+    expect(specs.map((s) => s.id), containsAll([1100, 1101, 1400, 1401, 2100, 2400]));
+  });
+
+  test('nudge and snooze ids', () {
+    expect(nudgeIdFor(100), 400);
+    expect(nudgeIdFor(1103), 1403);
+    expect(nudgeIdFor(601), 701);
+    expect(nudgeIdFor(400), isNull);
+    expect(nudgeIdFor(900), isNull);
+    expect(nudgeIdFor(snoozeIdFor(100)), 400);
+    expect(snoozeIdFor(100), 5100);
+    expect(snoozeIdFor(5100), 5100);
   });
 
   test('payload survives encode/decode with db path and texts', () {

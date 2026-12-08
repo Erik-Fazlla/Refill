@@ -30,13 +30,23 @@ class _LoaderState<T> extends State<Loader<T>> {
     }
   }
 
+  var _generation = 0;
+  var _failed = false;
+
   Future<void> _reload() async {
-    final data = await widget.load(_services!);
-    if (!mounted) return;
-    setState(() {
-      _data = data;
-      _loaded = true;
-    });
+    final generation = ++_generation;
+    try {
+      final data = await widget.load(_services!);
+      // A newer reload started meanwhile: its result wins.
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _data = data;
+        _loaded = true;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted && generation == _generation && !_loaded) setState(() => _failed = true);
+    }
   }
 
   @override
@@ -47,5 +57,9 @@ class _LoaderState<T> extends State<Loader<T>> {
 
   @override
   Widget build(BuildContext context) =>
-      _loaded ? widget.builder(context, _data as T) : const Center(child: CircularProgressIndicator());
+      _loaded
+          ? widget.builder(context, _data as T)
+          : _failed
+              ? const Center(child: Text('Could not load. Reopen the app to try again.'))
+              : const Center(child: CircularProgressIndicator());
 }
