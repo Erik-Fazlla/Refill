@@ -34,4 +34,9 @@ void main() {
       expect(w.dayEndCheck, DateTime(2026, 12, 9, 0, 30));
     });
   });
+
+  test('dayKey and dayFromKey round-trip', () {
+    expect(dayKey(DateTime(2026, 12, 8)), 20261208);
+    expect(dayFromKey(20261208), DateTime(2026, 12, 8));
+  });
 }

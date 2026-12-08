@@ -10,6 +10,8 @@ DateTime logicalDayFor(DateTime at, int wakeMinute) {
 int dayKey(DateTime logicalDay) =>
     logicalDay.year * 10000 + logicalDay.month * 100 + logicalDay.day;
 
+DateTime dayFromKey(int key) => DateTime(key ~/ 10000, key ~/ 100 % 100, key % 100);
+
 /// Key instants of one logical day.
 class DayWindow {
   DayWindow({required this.logicalDay, required this.wakeMinute, required this.sleepMinute});

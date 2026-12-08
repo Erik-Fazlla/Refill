@@ -54,6 +54,7 @@ class SupplementReminder {
 
 class Plan {
   const Plan({
+    required this.logicalDay,
     required this.checkpoints,
     required this.supplements,
     required this.dayEndCheckAt,
@@ -61,6 +62,7 @@ class Plan {
     required this.goalReached,
   });
 
+  final DateTime logicalDay;
   final List<Checkpoint> checkpoints;
   final List<SupplementReminder> supplements;
   final DateTime? dayEndCheckAt;
@@ -86,6 +88,7 @@ Plan buildPlan(PlanInput input) {
       : checkpoints.last.targetTotalMl;
 
   return Plan(
+    logicalDay: input.logicalDay,
     checkpoints: checkpoints,
     supplements: _supplements(input, window, checkpoints),
     dayEndCheckAt: !goalReached && window.dayEndCheck.isAfter(input.now)
@@ -144,6 +147,11 @@ Checkpoint _checkpoint({
   );
 }
 
+/// When [sup] fires on [window]'s logical day: a time before wake time falls
+/// on the next calendar date.
+DateTime supplementFireTime(SupplementSpec sup, DayWindow window) => window.at(
+    sup.minuteOfDay < window.wakeMinute ? sup.minuteOfDay + 1440 : sup.minuteOfDay);
+
 const mergeWindowMinutes = 30;
 
 List<SupplementReminder> _supplements(
@@ -154,10 +162,7 @@ List<SupplementReminder> _supplements(
   final reminders = <SupplementReminder>[];
   for (final sup in input.supplements) {
     if (input.doneSupplementIds.contains(sup.id)) continue;
-    final minute = sup.minuteOfDay < input.settings.wakeMinute
-        ? sup.minuteOfDay + 1440
-        : sup.minuteOfDay;
-    final at = window.at(minute);
+    final at = supplementFireTime(sup, window);
     if (!sup.weekdays.contains(at.weekday)) continue;
     if (!at.isAfter(input.now)) continue;
 

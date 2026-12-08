@@ -6,6 +6,8 @@ class RefillSettings {
     required this.wakeMinute,
     required this.sleepMinute,
     this.snoozeMinutes = 30,
+    this.remindersEnabled = true,
+    this.quietUntil,
   });
 
   final int bottleMl;
@@ -13,6 +15,30 @@ class RefillSettings {
   final int wakeMinute;
   final int sleepMinute;
   final int snoozeMinutes;
+  final bool remindersEnabled;
+
+  /// Today's reminders are paused until this instant ("Pause for today").
+  final DateTime? quietUntil;
+
+  RefillSettings copyWith({
+    int? bottleMl,
+    int? goalMl,
+    int? wakeMinute,
+    int? sleepMinute,
+    int? snoozeMinutes,
+    bool? remindersEnabled,
+    DateTime? quietUntil,
+    bool clearQuiet = false,
+  }) =>
+      RefillSettings(
+        bottleMl: bottleMl ?? this.bottleMl,
+        goalMl: goalMl ?? this.goalMl,
+        wakeMinute: wakeMinute ?? this.wakeMinute,
+        sleepMinute: sleepMinute ?? this.sleepMinute,
+        snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
+        remindersEnabled: remindersEnabled ?? this.remindersEnabled,
+        quietUntil: clearQuiet ? null : (quietUntil ?? this.quietUntil),
+      );
 }
 
 enum IntakeSource { bottle, quick, dayEndFix }
