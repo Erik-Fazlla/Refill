@@ -76,8 +76,9 @@ Inputs: goal `G` (ml), bottle `B` (ml), wake `W`, sleep `S`, entries so far, now
   - Quick-add → log amount; `L` unchanged.
   - Day-end answer (`Empty / ¼ / ½ / ¾ / Full`) → log `(L − answer) × B` if positive, set `L = answer`.
 - **Replan:** `remaining = G − consumed`. Spread `remaining` over the time left in the window in `B/2` steps.
-  - Ahead of linear pace → next checkpoint is when linear pace reaches `consumed + B/2` (later).
-  - Behind → gaps shrink, minimum gap 30 min, pace capped at 800 ml/hour. If the goal is unreachable under the cap, plan to the cap and expose a projection ("on track for 1.7 L") instead of adding reminders.
+  - Checkpoint times are proportional to the amount still to drink: `t_k = now + timeLeft × (target_k − consumed) / remaining`. Being ahead therefore widens gaps (fewer pings); being behind narrows them.
+  - A final sliver smaller than half a step is folded into the previous checkpoint (no 5-minute gaps). Max 12 checkpoints per day; if more would be needed, steps grow beyond `B/2`.
+  - Minimum gap 30 min, pace capped at 800 ml/hour. If the goal is unreachable under the cap, plan to the cap and expose a projection ("on track for 1.7 L") instead of adding reminders.
   - Goal reached → cancel remaining water reminders; send one "goal reached" notification.
 - **Nudge:** a checkpoint unanswered after 20 min gets exactly one follow-up. After that, no more for that checkpoint; the next checkpoint replans.
 - **Day-end check:** one notification at `S − 30 min` asking the bottle level. Five levels exceed the 3-button limit, so tapping it opens a quick sheet in the app with `Empty / ¼ / ½ / ¾ / Full`.
