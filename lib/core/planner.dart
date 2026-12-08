@@ -87,8 +87,10 @@ Plan buildPlan(PlanInput input) {
 
   return Plan(
     checkpoints: checkpoints,
-    supplements: const [],
-    dayEndCheckAt: null,
+    supplements: _supplements(input, window, checkpoints),
+    dayEndCheckAt: !goalReached && window.dayEndCheck.isAfter(input.now)
+        ? window.dayEndCheck
+        : null,
     projectedTotalMl: math.max(projected, input.consumedMl),
     goalReached: goalReached,
   );
@@ -138,3 +140,38 @@ Checkpoint _checkpoint({
         bottleMl: input.settings.bottleMl,
       ),
     );
+
+const mergeWindowMinutes = 30;
+
+List<SupplementReminder> _supplements(
+  PlanInput input,
+  DayWindow window,
+  List<Checkpoint> checkpoints,
+) {
+  final reminders = <SupplementReminder>[];
+  for (final sup in input.supplements) {
+    if (input.doneSupplementIds.contains(sup.id)) continue;
+    final minute = sup.minuteOfDay < input.settings.wakeMinute
+        ? sup.minuteOfDay + 1440
+        : sup.minuteOfDay;
+    final at = window.at(minute);
+    if (!sup.weekdays.contains(at.weekday)) continue;
+    if (!at.isAfter(input.now)) continue;
+
+    int? merged;
+    var best = mergeWindowMinutes + 1;
+    for (var i = 0; i < checkpoints.length; i++) {
+      final gap = checkpoints[i].at.difference(at).inMinutes.abs();
+      if (gap < best) {
+        best = gap;
+        merged = i;
+      }
+    }
+    reminders.add(SupplementReminder(
+      supplementId: sup.id,
+      at: merged == null ? at : checkpoints[merged].at,
+      mergedCheckpointIndex: merged,
+    ));
+  }
+  return reminders;
+}
