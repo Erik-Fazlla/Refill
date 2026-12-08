@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
 
 import '../core/models.dart';
 
@@ -69,9 +68,6 @@ class NotificationLogs extends Table {
 @DriftDatabase(tables: [SettingsTable, IntakeEntries, Supplements, SupplementLogs, NotificationLogs])
 class RefillDatabase extends _$RefillDatabase {
   RefillDatabase(super.executor);
-
-  /// The on-device database used by the app.
-  factory RefillDatabase.open() => RefillDatabase(driftDatabase(name: 'refill'));
 
   @override
   int get schemaVersion => 1;
