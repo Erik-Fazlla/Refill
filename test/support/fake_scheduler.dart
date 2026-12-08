@@ -1,11 +1,25 @@
-import 'package:refill/core/planner.dart';
 import 'package:refill/engine/reminder_scheduler.dart';
+import 'package:refill/notify/reminder_specs.dart';
 
 class FakeScheduler implements ReminderScheduler {
-  final applied = <Plan>[];
+  final applied = <List<ReminderSpec>>[];
+  var goalReachedShown = 0;
 
-  Plan get last => applied.last;
+  /// Throw on the next [apply] call (simulates a plugin failure).
+  var failNextApply = false;
+
+  List<ReminderSpec> get last => applied.last;
+  Set<int> get lastIds => {for (final s in last) s.id};
 
   @override
-  Future<void> apply(Plan plan) async => applied.add(plan);
+  Future<void> apply(List<ReminderSpec> specs) async {
+    if (failNextApply) {
+      failNextApply = false;
+      throw StateError('plugin failed');
+    }
+    applied.add(specs);
+  }
+
+  @override
+  Future<void> showGoalReached() async => goalReachedShown++;
 }

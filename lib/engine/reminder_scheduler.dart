@@ -1,7 +1,11 @@
-import '../core/planner.dart';
+import '../notify/reminder_specs.dart';
 
-/// Turns a plan into OS notifications. Plan 2 provides the real implementation.
+/// Executes reminder specs as OS notifications. Implemented by
+/// LocalReminderScheduler; tests use a fake.
 abstract interface class ReminderScheduler {
-  /// Replace every scheduled Refill reminder with the ones in [plan].
-  Future<void> apply(Plan plan);
+  /// Replace every pending Refill reminder with [specs].
+  Future<void> apply(List<ReminderSpec> specs);
+
+  /// Show the once-a-day "goal reached" notification now.
+  Future<void> showGoalReached();
 }

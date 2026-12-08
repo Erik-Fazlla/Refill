@@ -4,7 +4,9 @@ import 'package:refill/core/bottle.dart';
 import 'package:refill/core/models.dart';
 import 'package:refill/data/database.dart';
 import 'package:refill/data/refill_repository.dart';
+import 'package:refill/engine/action_runner.dart';
 import 'package:refill/engine/refill_engine.dart';
+import 'package:refill/notify/reminder_specs.dart';
 
 import '../support/fake_scheduler.dart';
 
@@ -15,7 +17,22 @@ void main() {
   late DateTime now;
   late RefillEngine engine;
   final day = DateTime(2026, 12, 8);
+  final nextDay = DateTime(2026, 12, 9);
   DateTime t(int h, int m) => DateTime(2026, 12, 8, h, m);
+  const base = RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380);
+
+  ReminderPayload payload({
+    NotificationKind kind = NotificationKind.checkpoint,
+    DateTime? forDay,
+    List<int> sups = const [],
+  }) =>
+      ReminderPayload(
+        kind: kind,
+        dayKey: (forDay ?? day).year * 10000 + (forDay ?? day).month * 100 + (forDay ?? day).day,
+        ref: 0,
+        scheduledAt: t(10, 13),
+        supplementIds: sups,
+      );
 
   setUp(() async {
     db = RefillDatabase(NativeDatabase.memory());
@@ -23,8 +40,7 @@ void main() {
     scheduler = FakeScheduler();
     now = t(7, 0);
     engine = RefillEngine(repo: repo, scheduler: scheduler, now: () => now);
-    await repo.saveSettings(const RefillSettings(
-        bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380));
+    await repo.saveSettings(base);
   });
   tearDown(() => db.close());
 
@@ -32,14 +48,28 @@ void main() {
     final fresh = RefillDatabase(NativeDatabase.memory());
     final e = RefillEngine(repo: RefillRepository(fresh), scheduler: scheduler, now: () => now);
     expect(await e.replan(), isNull);
+    expect(await e.snapshot(), isNull);
     expect(scheduler.applied, isEmpty);
     await fresh.close();
   });
 
-  test('replan on a fresh day schedules the full plan', () async {
+  test('replan schedules today and tomorrow', () async {
     final plan = (await engine.replan())!;
     expect(plan.checkpoints, hasLength(5));
-    expect(scheduler.applied, hasLength(1));
+    expect(scheduler.lastIds, containsAll([100, 104, 400, 900, 1100, 1104, 1900]));
+  });
+
+  test('reminders disabled: nothing scheduled', () async {
+    await repo.saveSettings(base.copyWith(remindersEnabled: false));
+    await engine.replan();
+    expect(scheduler.last, isEmpty);
+  });
+
+  test('paused today: only tomorrow scheduled', () async {
+    await repo.saveSettings(base.copyWith(quietUntil: DateTime(2026, 12, 9, 7, 30)));
+    await engine.replan();
+    expect(scheduler.lastIds, everyElement(greaterThanOrEqualTo(1000)));
+    expect(scheduler.lastIds, isNotEmpty);
   });
 
   test('half answer logs, lowers level, and replans from now', () async {
@@ -49,7 +79,6 @@ void main() {
     expect(await repo.bottleLevel(day), 0.5);
     expect(plan.checkpoints.first.at.isAfter(now), isTrue);
     expect(plan.checkpoints.last.targetTotalMl, 2000);
-    expect(scheduler.applied, hasLength(1));
   });
 
   test('empty answer logs what was left and assumes a refill', () async {
@@ -69,10 +98,10 @@ void main() {
 
   test('quick-add counts toward the goal but leaves the bottle level', () async {
     now = t(9, 0);
-    await engine.quickAdd(250);
+    final plan = (await engine.quickAdd(250))!;
     expect(await repo.consumedMl(day), 250);
     expect(await repo.bottleLevel(day), 1.0);
-    expect(scheduler.last.checkpoints.last.targetTotalMl, 2000);
+    expect(plan.checkpoints.last.targetTotalMl, 2000);
   });
 
   test('day-end level corrects the log', () async {
@@ -97,18 +126,23 @@ void main() {
     expect(await repo.consumedMl(day), 300);
   });
 
-  test('reaching the goal empties the water plan', () async {
+  test('reaching the goal empties the water plan and celebrates once', () async {
     now = t(20, 0);
-    await engine.quickAdd(2000);
-    expect(scheduler.last.goalReached, isTrue);
-    expect(scheduler.last.checkpoints, isEmpty);
+    await engine.quickAdd(1900);
+    expect(scheduler.goalReachedShown, 0);
+    final plan = (await engine.quickAdd(200))!;
+    expect(plan.goalReached, isTrue);
+    expect(plan.checkpoints, isEmpty);
+    expect(scheduler.goalReachedShown, 1);
+    await engine.quickAdd(100);
+    expect(scheduler.goalReachedShown, 1);
   });
 
   test('late day-end answer next morning is logged to the day it asked about', () async {
-    now = DateTime(2026, 12, 9, 7, 10); // after next wake
+    now = DateTime(2026, 12, 9, 7, 10);
     await engine.dayEndLevel(0.25, logicalDay: day);
     expect(await repo.consumedMl(day), 563);
-    expect(await repo.consumedMl(DateTime(2026, 12, 9)), 0);
+    expect(await repo.consumedMl(nextDay), 0);
   });
 
   test('late supplement tap is logged to the day it asked about', () async {
@@ -117,7 +151,64 @@ void main() {
     now = DateTime(2026, 12, 9, 7, 10);
     await engine.markSupplement(id, SupplementStatus.taken, logicalDay: day);
     expect(await repo.doneSupplementIds(day), {id});
-    expect(await repo.doneSupplementIds(DateTime(2026, 12, 9)), isEmpty);
+    expect(await repo.doneSupplementIds(nextDay), isEmpty);
+  });
+
+  group('handleAction', () {
+    test('emptied logs once even if tapped twice', () async {
+      now = t(10, 20);
+      await engine.handleAction(payload(), ReminderAction.emptied);
+      await engine.handleAction(payload(), ReminderAction.emptied);
+      expect(await repo.consumedMl(day), 750);
+    });
+
+    test('answer for yesterday lands on yesterday', () async {
+      now = DateTime(2026, 12, 9, 8, 0);
+      await engine.handleAction(payload(), ReminderAction.half);
+      expect(await repo.consumedMl(day), 375);
+      expect(await repo.consumedMl(nextDay), 0);
+    });
+
+    test('taken on a merged reminder marks every supplement in it', () async {
+      final a = await repo.addSupplement(name: 'A', dose: '1', minuteOfDay: 600, weekdays: {1, 2, 3, 4, 5, 6, 7});
+      final b = await repo.addSupplement(name: 'B', dose: '1', minuteOfDay: 600, weekdays: {1, 2, 3, 4, 5, 6, 7});
+      now = t(10, 20);
+      await engine.handleAction(payload(kind: NotificationKind.merged, sups: [a, b]), ReminderAction.taken);
+      expect(await repo.doneSupplementIds(day), {a, b});
+      expect(await repo.consumedMl(day), 0);
+    });
+
+    test('skip marks the supplement skipped', () async {
+      final a = await repo.addSupplement(name: 'A', dose: '1', minuteOfDay: 480, weekdays: {1, 2, 3, 4, 5, 6, 7});
+      now = t(8, 5);
+      await engine.handleAction(payload(kind: NotificationKind.supplement, sups: [a]), ReminderAction.skip);
+      expect(await repo.doneSupplementIds(day), {a});
+    });
+
+    test('later is ignored by the engine (the scheduler snoozes)', () async {
+      await engine.handleAction(payload(), ReminderAction.later);
+      expect(await repo.consumedMl(day), 0);
+      expect(scheduler.applied, isEmpty);
+    });
+
+    test('retry after a scheduler failure writes once and still replans', () async {
+      now = t(10, 20);
+      scheduler.failNextApply = true;
+      await runActionWithRetry(engine, payload(), ReminderAction.emptied);
+      expect(await repo.consumedMl(day), 750);
+      expect(scheduler.applied, hasLength(1));
+    });
+  });
+
+  test('snapshot lists today\'s supplements in time order with done flags', () async {
+    final late = await repo.addSupplement(name: 'Late', dose: '1', minuteOfDay: 1260, weekdays: {1, 2, 3, 4, 5, 6, 7});
+    final early = await repo.addSupplement(name: 'Early', dose: '1', minuteOfDay: 480, weekdays: {1, 2, 3, 4, 5, 6, 7});
+    await repo.addSupplement(name: 'Monday only', dose: '1', minuteOfDay: 540, weekdays: {1});
+    await repo.logSupplement(supplementId: early, logicalDay: day, status: SupplementStatus.taken, at: t(8, 1));
+    final snap = (await engine.snapshot())!;
+    expect(snap.supplements.map((s) => s.spec.id), [early, late]);
+    expect(snap.supplements.map((s) => s.done), [true, false]);
+    expect(snap.consumedMl, 0);
+    expect(snap.bottleLevel, 1.0);
   });
 }
-
