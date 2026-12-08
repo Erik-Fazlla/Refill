@@ -1,0 +1,31 @@
+import 'package:refill/notify/platform_services.dart';
+
+class FakePlatform implements PlatformServices {
+  var notifications = false;
+  var exact = false;
+  var xiaomi = true;
+  final calls = <String>[];
+
+  @override
+  Future<bool> notificationsAllowed() async => notifications;
+  @override
+  Future<bool> requestNotifications() async {
+    calls.add('requestNotifications');
+    return notifications = true;
+  }
+  @override
+  Future<bool> exactAllowed() async => exact;
+  @override
+  Future<bool> requestExact() async {
+    calls.add('requestExact');
+    return exact = true;
+  }
+  @override
+  Future<bool> isXiaomi() async => xiaomi;
+  @override
+  Future<void> openAutostart() async => calls.add('openAutostart');
+  @override
+  Future<void> openBatterySettings() async => calls.add('openBatterySettings');
+  @override
+  Future<void> sendTestNotification() async => calls.add('test');
+}
