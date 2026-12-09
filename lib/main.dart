@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:home_widget/home_widget.dart';
 
 import 'app/app_scope.dart';
 import 'app/refill_app.dart';
@@ -13,6 +14,7 @@ import 'engine/refill_engine.dart';
 import 'notify/local_reminder_scheduler.dart';
 import 'notify/platform_services.dart';
 import 'notify/reminder_specs.dart';
+import 'widget/home_widget_sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,10 +24,11 @@ Future<void> main() async {
   final scheduler = LocalReminderScheduler(plugin, dbPath: dbPath);
   final services = AppServices(
     repo: repo,
-    engine: RefillEngine(repo: repo, scheduler: scheduler),
+    engine: RefillEngine(repo: repo, scheduler: scheduler, onReplanned: pushHomeWidget),
     platform: DevicePlatformServices(plugin),
   );
   await LocalReminderScheduler.initialize(plugin, onResponse: (r) => _onResponse(r, services, scheduler));
+  await HomeWidget.registerInteractivityCallback(refillWidgetCallback);
   runApp(RefillApp(services: services));
 
   final launch = await plugin.getNotificationAppLaunchDetails();

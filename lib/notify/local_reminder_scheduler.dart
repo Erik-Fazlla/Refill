@@ -8,6 +8,7 @@ import '../data/refill_repository.dart';
 import '../engine/action_runner.dart';
 import '../engine/refill_engine.dart';
 import '../engine/reminder_scheduler.dart';
+import '../widget/home_widget_sync.dart';
 import 'reminder_specs.dart';
 
 const reminderChannelId = 'reminders';
@@ -28,7 +29,9 @@ Future<void> refillActionInBackground(NotificationResponse response) async {
     final db = RefillDatabase(openRefillFile(payload.dbPath, background: false));
     try {
       await runActionWithRetry(
-          RefillEngine(repo: RefillRepository(db), scheduler: scheduler), payload, action);
+          RefillEngine(repo: RefillRepository(db), scheduler: scheduler, onReplanned: pushHomeWidget),
+          payload,
+          action);
     } finally {
       await db.close();
     }

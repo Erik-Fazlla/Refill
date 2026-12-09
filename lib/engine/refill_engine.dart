@@ -52,7 +52,12 @@ class RefillEngine {
     required this.repo,
     required this.scheduler,
     DateTime Function()? now,
+    this.onReplanned,
   }) : _now = now ?? DateTime.now;
+
+  /// Called with the fresh Today state after every replan (home-screen
+  /// widget). Errors are swallowed: it is a display, never a write.
+  final Future<void> Function(TodaySnapshot snap)? onReplanned;
 
   final RefillRepository repo;
   final ReminderScheduler scheduler;
@@ -114,6 +119,18 @@ class RefillEngine {
           doneSupplementIds: const {},
         )),
     ];
+    try {
+      await _apply(snap, upcoming, sups);
+    } finally {
+      try {
+        await onReplanned?.call(snap);
+      } catch (_) {}
+    }
+    return snap.plan;
+  }
+
+  Future<void> _apply(TodaySnapshot snap, List<Plan> upcoming, List<SupplementSpec> sups) async {
+    final s = snap.settings;
     final quiet = s.quietUntil;
     final todayOn = quiet == null || !snap.now.isBefore(quiet);
     await scheduler.apply(s.remindersEnabled
@@ -124,7 +141,6 @@ class RefillEngine {
             supplements: {for (final x in sups) x.id: x},
           )
         : const []);
-    return snap.plan;
   }
 
   /// Returns null for [BottleAnswer.later]: nothing changes, the caller snoozes.
