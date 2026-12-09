@@ -254,6 +254,16 @@ void main() {
       expect(await stockOf(id), 19);
     });
 
+    test('stock follows status changes: skipped then taken, taken then skipped', () async {
+      final id = await addSup(20);
+      await engine.markSupplement(id, SupplementStatus.skipped);
+      expect(await stockOf(id), 20);
+      await engine.markSupplement(id, SupplementStatus.taken);
+      expect(await stockOf(id), 19);
+      await engine.markSupplement(id, SupplementStatus.skipped);
+      expect(await stockOf(id), 20);
+    });
+
     test('skip and untracked supplements leave stock alone', () async {
       final tracked = await addSup(20);
       final untracked = await addSup(null);

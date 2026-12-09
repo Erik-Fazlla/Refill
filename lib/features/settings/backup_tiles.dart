@@ -11,7 +11,8 @@ class BackupTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    void say(String text) => ScaffoldMessenger.maybeOf(context)
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    void say(String text) => messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
 
@@ -19,7 +20,11 @@ class BackupTiles extends StatelessWidget {
       final now = DateTime.now();
       final text = await services.repo.backup.export(now);
       final name = 'refill-backup-${now.year}-${_two(now.month)}-${_two(now.day)}.json';
-      await services.platform.shareBackup(name, text);
+      try {
+        await services.platform.shareBackup(name, text);
+      } catch (_) {
+        say('Could not export the backup.');
+      }
     }
 
     Future<void> import() async {
@@ -48,14 +53,18 @@ class BackupTiles extends StatelessWidget {
           ],
         ),
       );
-      if (ok != true) return;
+      if (ok != true || !context.mounted) return;
       try {
         await services.repo.backup.replaceAll(data);
       } on BackupFormatException catch (e) {
         say(e.message);
         return;
       }
-      await services.engine.replan();
+      try {
+        await services.engine.replan();
+      } catch (_) {
+        // Data is restored; reminders are rebuilt on the next app start.
+      }
       services.changed();
       say('Backup restored');
     }

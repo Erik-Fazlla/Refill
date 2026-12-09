@@ -48,12 +48,8 @@ class TodaySnapshot {
 const upcomingDays = 2;
 
 class RefillEngine {
-  RefillEngine({
-    required this.repo,
-    required this.scheduler,
-    DateTime Function()? now,
-    this.onReplanned,
-  }) : _now = now ?? DateTime.now;
+  RefillEngine({required this.repo, required this.scheduler, DateTime Function()? now, this.onReplanned})
+    : _now = now ?? DateTime.now;
 
   /// Called with the fresh Today state after every replan (home-screen
   /// widget). Errors are swallowed: it is a display, never a write.
@@ -72,15 +68,17 @@ class RefillEngine {
     final done = await repo.doneSupplementIds(day);
     final consumed = await repo.consumedMl(day);
     final level = await repo.bottleLevel(day);
-    final plan = buildPlan(PlanInput(
-      settings: s,
-      logicalDay: day,
-      now: now,
-      consumedMl: consumed,
-      bottleLevel: level,
-      supplements: sups,
-      doneSupplementIds: done,
-    ));
+    final plan = buildPlan(
+      PlanInput(
+        settings: s,
+        logicalDay: day,
+        now: now,
+        consumedMl: consumed,
+        bottleLevel: level,
+        supplements: sups,
+        doneSupplementIds: done,
+      ),
+    );
     final window = DayWindow(logicalDay: day, wakeMinute: s.wakeMinute, sleepMinute: s.sleepMinute);
     final todays = <TodaySupplement>[];
     for (final sup in sups) {
@@ -109,15 +107,17 @@ class RefillEngine {
     final sups = await repo.activeSupplements();
     final upcoming = [
       for (var i = 1; i <= upcomingDays; i++)
-        buildPlan(PlanInput(
-          settings: s,
-          logicalDay: DateTime(snap.logicalDay.year, snap.logicalDay.month, snap.logicalDay.day + i),
-          now: snap.now,
-          consumedMl: 0,
-          bottleLevel: 1.0,
-          supplements: sups,
-          doneSupplementIds: const {},
-        )),
+        buildPlan(
+          PlanInput(
+            settings: s,
+            logicalDay: DateTime(snap.logicalDay.year, snap.logicalDay.month, snap.logicalDay.day + i),
+            now: snap.now,
+            consumedMl: 0,
+            bottleLevel: 1.0,
+            supplements: sups,
+            doneSupplementIds: const {},
+          ),
+        ),
     ];
     try {
       await _apply(snap, upcoming, sups);
@@ -133,14 +133,16 @@ class RefillEngine {
     final s = snap.settings;
     final quiet = s.quietUntil;
     final todayOn = quiet == null || !snap.now.isBefore(quiet);
-    await scheduler.apply(s.remindersEnabled
-        ? buildReminders(
-            today: todayOn ? snap.plan : null,
-            upcoming: upcoming,
-            settings: s,
-            supplements: {for (final x in sups) x.id: x},
-          )
-        : const []);
+    await scheduler.apply(
+      s.remindersEnabled
+          ? buildReminders(
+              today: todayOn ? snap.plan : null,
+              upcoming: upcoming,
+              settings: s,
+              supplements: {for (final x in sups) x.id: x},
+            )
+          : const [],
+    );
   }
 
   /// Returns null for [BottleAnswer.later]: nothing changes, the caller snoozes.
@@ -153,18 +155,17 @@ class RefillEngine {
 
   /// Switch to another bottle; it counts as just filled.
   Future<Plan?> switchBottle(int bottleId) async {
-    final ok = await _write((s, now) =>
-        repo.activateBottle(bottleId, logicalDay: logicalDayFor(now, s.wakeMinute), at: now));
+    final ok = await _write(
+      (s, now) => repo.activateBottle(bottleId, logicalDay: logicalDayFor(now, s.wakeMinute), at: now),
+    );
     return ok ? replan() : null;
   }
 
   Future<Plan?> quickAdd(int ml) async {
-    final ok = await _write((s, now) => repo.addIntake(
-          logicalDay: logicalDayFor(now, s.wakeMinute),
-          at: now,
-          ml: ml,
-          source: IntakeSource.quick,
-        ));
+    final ok = await _write(
+      (s, now) =>
+          repo.addIntake(logicalDay: logicalDayFor(now, s.wakeMinute), at: now, ml: ml, source: IntakeSource.quick),
+    );
     return ok ? replan() : null;
   }
 
@@ -187,19 +188,27 @@ class RefillEngine {
     return ok ? replan() : null;
   }
 
-  Future<Plan?> markSupplement(
-    int supplementId,
-    SupplementStatus status, {
-    DateTime? logicalDay,
-  }) async {
+  Future<Plan?> markSupplement(int supplementId, SupplementStatus status, {DateTime? logicalDay}) async {
     final alerts = <(SupplementSpec, int)>[];
-    final ok = await _write((s, now) => repo.transaction(() async {
+    final bool ok;
+    try {
+      ok = await _write(
+        (s, now) => repo.transaction(() async {
           final day = logicalDay ?? logicalDayFor(now, s.wakeMinute);
-          final already = (await repo.doneSupplementIds(day)).contains(supplementId);
+          final before = await repo.supplementStatus(supplementId, day);
           await repo.logSupplement(supplementId: supplementId, logicalDay: day, status: status, at: now);
-          if (status == SupplementStatus.taken && !already) await _takeStock(supplementId, alerts);
-        }));
-    await _showStockAlerts(alerts);
+          // Stock follows the latest status: a dose counts once while it
+          // is "taken", and comes back if it is changed to skipped.
+          if (status == SupplementStatus.taken && before != SupplementStatus.taken) {
+            await _takeStock(supplementId, alerts);
+          } else if (status == SupplementStatus.skipped && before == SupplementStatus.taken) {
+            await _returnStock(supplementId);
+          }
+        }),
+      );
+    } finally {
+      await _showStockAlerts(alerts);
+    }
     return ok ? replan() : null;
   }
 
@@ -209,7 +218,10 @@ class RefillEngine {
     if (action == ReminderAction.later) return;
     final day = dayFromKey(payload.dayKey);
     final alerts = <(SupplementSpec, int)>[];
-    final ok = await _write((s, now) => repo.transaction(() async {
+    final bool ok;
+    try {
+      ok = await _write(
+        (s, now) => repo.transaction(() async {
           final first = await repo.claimAnswer(
             kind: payload.kind,
             refId: payload.ref,
@@ -224,7 +236,11 @@ class RefillEngine {
               final last = await repo.lastBottleAnswerAt(day);
               if (last != null && last.isAfter(payload.scheduledAt)) return;
               await _writeBottle(
-                  s, now, action == ReminderAction.emptied ? BottleAnswer.empty : BottleAnswer.half, day);
+                s,
+                now,
+                action == ReminderAction.emptied ? BottleAnswer.empty : BottleAnswer.half,
+                day,
+              );
             case ReminderAction.taken || ReminderAction.skip:
               final status = action == ReminderAction.taken ? SupplementStatus.taken : SupplementStatus.skipped;
               final done = await repo.doneSupplementIds(day);
@@ -236,8 +252,13 @@ class RefillEngine {
             case ReminderAction.later:
               break;
           }
-        }));
-    await _showStockAlerts(alerts);
+        }),
+      );
+    } finally {
+      // Shown even if a later step throws: the claim makes a retry return
+      // early, so this is the only chance for a once-only alert.
+      await _showStockAlerts(alerts);
+    }
     if (ok) await replan();
   }
 
@@ -249,6 +270,12 @@ class RefillEngine {
     final r = applyTake(stock: sup.stock, perDose: sup.pillsPerDose, warnAt: sup.warnAt);
     await repo.setStock(supplementId, r.stock);
     if (r.alert != StockAlert.none) alerts.add((sup, r.stock!));
+  }
+
+  Future<void> _returnStock(int supplementId) async {
+    final sup = await repo.supplementById(supplementId);
+    if (sup == null || sup.stock == null) return;
+    await repo.setStock(supplementId, sup.stock! + sup.pillsPerDose);
   }
 
   Future<void> _showStockAlerts(List<(SupplementSpec, int)> alerts) async {
@@ -263,11 +290,7 @@ class RefillEngine {
 
   Future<void> _writeBottle(RefillSettings s, DateTime now, BottleAnswer answer, DateTime? logicalDay) async {
     final day = logicalDay ?? logicalDayFor(now, s.wakeMinute);
-    final update = applyBottleAnswer(
-      level: await repo.bottleLevel(day),
-      answer: answer,
-      bottleMl: s.bottleMl,
-    );
+    final update = applyBottleAnswer(level: await repo.bottleLevel(day), answer: answer, bottleMl: s.bottleMl);
     await repo.addIntake(
       logicalDay: day,
       at: now,

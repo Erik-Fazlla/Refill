@@ -218,6 +218,22 @@ class RefillRepository {
     return {for (final r in rows) r.supplementId};
   }
 
+  /// The latest status logged for [supplementId] on [logicalDay], if any.
+  Future<SupplementStatus?> supplementStatus(int supplementId, DateTime logicalDay) async {
+    final row = await (_db.select(_db.supplementLogs)
+          ..where((t) => t.supplementId.equals(supplementId) & t.logicalDay.equals(dayKey(logicalDay)))
+          ..orderBy([(t) => OrderingTerm.desc(t.at), (t) => OrderingTerm.desc(t.id)])
+          ..limit(1))
+        .getSingleOrNull();
+    return row?.status;
+  }
+
+  /// Number of intake rows; lets a retry tell whether a write already landed.
+  Future<int> intakeCount() async {
+    final count = _db.intakeEntries.id.count();
+    return (await (_db.selectOnly(_db.intakeEntries)..addColumns([count])).getSingle()).read(count) ?? 0;
+  }
+
   // ---- Bottles ----
 
   Future<List<Bottle>> bottles() async {

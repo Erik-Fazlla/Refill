@@ -49,7 +49,9 @@ Future<void> editSupplement(BuildContext context, SupplementSpec? existing) {
   final dose = TextEditingController(text: existing?.dose ?? '');
   var minute = existing?.minuteOfDay ?? 540;
   final days = {...(existing?.weekdays ?? const {1, 2, 3, 4, 5, 6, 7})};
-  final stock = TextEditingController(text: existing?.stock?.toString() ?? '');
+  final initialStock = existing?.stock?.toString() ?? '';
+  final stock = TextEditingController(text: initialStock);
+  String? stockError;
   final warnAt = TextEditingController(text: '${existing?.warnAt ?? 7}');
   String? error;
 
@@ -100,7 +102,9 @@ Future<void> editSupplement(BuildContext context, SupplementSpec? existing) {
                 key: const Key('stock'),
                 controller: stock,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Pills left', hintText: 'Leave empty to not track'),
+                decoration: InputDecoration(
+                    labelText: 'Pills left', hintText: 'Leave empty to not track', errorText: stockError),
+                onChanged: (_) => setState(() => stockError = null),
               ),
             ),
             const SizedBox(width: 12),
@@ -139,7 +143,12 @@ Future<void> editSupplement(BuildContext context, SupplementSpec? existing) {
                   return;
                 }
                 final weekdays = days.isEmpty ? {1, 2, 3, 4, 5, 6, 7} : days;
-                final left = int.tryParse(stock.text.trim());
+                final stockText = stock.text.trim();
+                final left = int.tryParse(stockText);
+                if (stockText.isNotEmpty && (left == null || left < 0)) {
+                  setState(() => stockError = 'Enter a number, or leave empty');
+                  return;
+                }
                 final warn = int.tryParse(warnAt.text.trim()) ?? 7;
                 if (existing == null) {
                   await services.repo.addSupplement(
@@ -147,16 +156,21 @@ Future<void> editSupplement(BuildContext context, SupplementSpec? existing) {
                       dose: dose.text.trim(),
                       minuteOfDay: minute,
                       weekdays: weekdays,
-                      stock: left == null || left < 0 ? null : left,
+                      stock: left,
                       warnAt: warn < 0 ? 0 : warn);
                 } else {
+                  // Only write the stock when the user changed it, so a sheet
+                  // left open does not undo doses taken meanwhile.
+                  final current = stockText == initialStock
+                      ? (await services.repo.supplementById(existing.id))?.stock
+                      : left;
                   await services.repo.updateSupplement(
                       id: existing.id,
                       name: name.text.trim(),
                       dose: dose.text.trim(),
                       minuteOfDay: minute,
                       weekdays: weekdays,
-                      stock: left == null || left < 0 ? null : left,
+                      stock: current,
                       warnAt: warn < 0 ? 0 : warn);
                 }
                 if (sheet.mounted) await done(sheet);

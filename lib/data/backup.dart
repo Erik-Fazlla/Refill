@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 import '../core/day_window.dart';
 import 'database.dart';
@@ -48,12 +49,9 @@ class BackupCodec {
       'supplement_logs': [for (final r in await db.select(db.supplementLogs).get()) r.toJson()],
       'bottles': [for (final r in await db.select(db.bottles).get()) r.toJson()],
     };
-    return const JsonEncoder.withIndent(' ').convert({
-      'app': backupAppId,
-      'schema': db.schemaVersion,
-      'exportedAt': now.toIso8601String(),
-      'tables': tables,
-    });
+    return const JsonEncoder.withIndent(
+      ' ',
+    ).convert({'app': backupAppId, 'schema': db.schemaVersion, 'exportedAt': now.toIso8601String(), 'tables': tables});
   }
 
   BackupData decode(String text) {
@@ -72,10 +70,13 @@ class BackupCodec {
       throw const BackupFormatException('This backup is from a newer version of Refill. Update the app first.');
     }
     try {
-      return BackupData(schema: schema, tables: {
-        for (final e in (json['tables'] as Map).entries)
-          e.key as String: [for (final r in e.value as List) Map<String, dynamic>.from(r as Map)],
-      });
+      return BackupData(
+        schema: schema,
+        tables: {
+          for (final e in (json['tables'] as Map).entries)
+            e.key as String: [for (final r in e.value as List) Map<String, dynamic>.from(r as Map)],
+        },
+      );
     } catch (_) {
       throw const BackupFormatException('This backup file is damaged.');
     }
@@ -102,16 +103,34 @@ class BackupCodec {
           b.insertAll(db.supplementLogs, [for (final r in data.rows('supplement_logs')) SupplementLogRow.fromJson(r)]);
           b.insertAll(db.bottles, [for (final r in data.rows('bottles')) BottleRow.fromJson(r)]);
         });
-        if (data.rows('bottles').isEmpty) {
-          final s = SettingsRow.fromJson(data.rows('settings').first);
-          await db.into(db.bottles).insert(
-              BottlesCompanion.insert(name: 'My bottle', ml: s.bottleMl, active: const Value(true)));
-        }
+        await _normaliseBottles(SettingsRow.fromJson(data.rows('settings').first));
       });
     } on BackupFormatException {
       rethrow;
+    } on SqliteException {
+      throw const BackupFormatException('Refill is busy. Try again in a moment.');
     } catch (_) {
       throw const BackupFormatException('This backup file is damaged.');
     }
+  }
+
+  /// Exactly one active bottle, and the plan size equal to it, whatever the
+  /// file said (a hand-edited backup can have none or several).
+  Future<void> _normaliseBottles(SettingsRow settings) async {
+    final all = await (db.select(
+      db.bottles,
+    )..orderBy([(t) => OrderingTerm.asc(t.sort), (t) => OrderingTerm.asc(t.id)])).get();
+    if (all.isEmpty) {
+      await db
+          .into(db.bottles)
+          .insert(BottlesCompanion.insert(name: 'My bottle', ml: settings.bottleMl, active: const Value(true)));
+      return;
+    }
+    final active = all.where((b) => b.active).firstOrNull ?? all.first;
+    await db.update(db.bottles).write(const BottlesCompanion(active: Value(false)));
+    await (db.update(
+      db.bottles,
+    )..where((t) => t.id.equals(active.id))).write(const BottlesCompanion(active: Value(true)));
+    await db.update(db.settingsTable).write(SettingsTableCompanion(bottleMl: Value(active.ml)));
   }
 }

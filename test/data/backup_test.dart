@@ -85,4 +85,17 @@ void main() {
     expect((await repo.loadSettings())!.goalMl, 2200);
     expect(await repo.consumedMl(day), 325);
   });
+
+  test('restore keeps exactly one active bottle and syncs the plan size', () async {
+    await seed(repo);
+    await repo.addBottle(name: 'Work', ml: 500);
+    final json = jsonDecode(await repo.backup.export(DateTime(2026, 12, 9))) as Map<String, dynamic>;
+    for (final b in (json['tables']['bottles'] as List)) {
+      (b as Map)['active'] = true; // hand-edited: both active
+    }
+    await repo.backup.replaceAll(repo.backup.decode(jsonEncode(json)));
+    final bottles = await repo.bottles();
+    expect(bottles.where((b) => b.active), hasLength(1));
+    expect((await repo.loadSettings())!.bottleMl, bottles.firstWhere((b) => b.active).ml);
+  });
 }

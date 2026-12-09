@@ -35,12 +35,12 @@ class WidgetState {
   final DateTime dayEndsAt;
 
   Map<String, String> toData() => {
-        'total': total,
-        'goal': goal,
-        'progress': '$progress',
-        'next': next,
-        'dayEndsAt': '${dayEndsAt.millisecondsSinceEpoch}',
-      };
+    'total': total,
+    'goal': goal,
+    'progress': '$progress',
+    'next': next,
+    'dayEndsAt': '${dayEndsAt.millisecondsSinceEpoch}',
+  };
 }
 
 WidgetState widgetStateFor(TodaySnapshot snap) {
@@ -55,8 +55,8 @@ WidgetState widgetStateFor(TodaySnapshot snap) {
     next: reached
         ? 'Goal reached'
         : next == null
-            ? 'No more reminders today'
-            : '${hhmm(next.at)} · ${checkpointTitle(next).toLowerCase()}',
+        ? 'No more reminders today'
+        : '${hhmm(next.at)} · ${checkpointTitle(next).toLowerCase()}',
     // The next logical day starts at wake time (see logicalDayFor).
     dayEndsAt: DateTime(day.year, day.month, day.day + 1, 0, snap.settings.wakeMinute),
   );
@@ -90,10 +90,24 @@ Future<void> refillWidgetCallback(Uri? uri) async {
         scheduler: LocalReminderScheduler(FlutterLocalNotificationsPlugin(), dbPath: dbPath),
         onReplanned: pushHomeWidget,
       );
-      if (action == 'emptied') {
-        await engine.answerBottle(BottleAnswer.empty);
-      } else {
-        await engine.quickAdd(250);
+      // Retry a busy database like notification buttons do, but never write
+      // twice: if the entry already landed, only replan.
+      final repo = engine.repo;
+      final before = await repo.intakeCount();
+      for (var attempt = 0; ; attempt++) {
+        try {
+          if (await repo.intakeCount() > before) {
+            await engine.replan();
+          } else if (action == 'emptied') {
+            await engine.answerBottle(BottleAnswer.empty);
+          } else {
+            await engine.quickAdd(250);
+          }
+          break;
+        } catch (_) {
+          if (attempt >= 2) rethrow;
+          await Future<void>.delayed(Duration(milliseconds: 200 * (attempt + 1)));
+        }
       }
     } finally {
       await db.close();
