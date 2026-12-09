@@ -69,6 +69,18 @@ class _HistoryView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final goalY = _chartHeight / _scale;
+    if (data.days.every((d) => d.$2 == 0)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 48),
+        child: Column(children: [
+          Icon(Icons.water_drop_outlined, size: 48, color: c.waterLine),
+          const SizedBox(height: 12),
+          Text('No water logged in this range yet.', style: TextStyle(color: c.ink)),
+          const SizedBox(height: 4),
+          Text('Answer a reminder or tap a quick-add on Today.', style: TextStyle(color: c.muted)),
+        ]),
+      );
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('${data.streak} day streak', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: c.ink)),
       Text('Average ${data.average} ml', style: TextStyle(color: c.muted)),

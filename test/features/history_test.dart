@@ -32,4 +32,17 @@ void main() {
     await settle(tester);
     expect(find.text('Average 210 ml'), findsOneWidget); // 6300 / 30
   });
+
+  testWidgets('empty range shows a friendly message', (tester) async {
+    final h = AppHarness();
+    addTearDown(h.dispose);
+    await tester.runAsync(() => h.repo.saveSettings(
+        const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439)));
+    await tester.pumpWidget(AppScope(
+      services: h.services,
+      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: HistoryScreen())),
+    ));
+    await settle(tester);
+    expect(find.text('No water logged in this range yet.'), findsOneWidget);
+  });
 }

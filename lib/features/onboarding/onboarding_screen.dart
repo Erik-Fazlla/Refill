@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_scope.dart';
 import '../../core/labels.dart';
 import '../../core/models.dart';
+import '../../ui/bottle_gauge.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/theme.dart';
 
@@ -102,6 +103,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             final ml = int.tryParse(v);
             if (ml != null && ml >= 100 && ml <= 3000) _bottleMl = ml;
           }),
+        ),
+        const SizedBox(height: 32),
+        // A live preview: the bottle grows with the chosen size.
+        Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: 110 + (_bottleMl.clamp(250, 1500) - 250) / 1250 * 130),
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+            builder: (context, height, _) =>
+                BottleGauge(level: 1, width: height * 0.37, height: height),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: Text('One reminder every half bottle: ${_bottleMl ~/ 2} ml',
+              style: TextStyle(color: context.colors.muted)),
         ),
       ]);
 
