@@ -8,6 +8,10 @@ class RefillSettings {
     this.snoozeMinutes = 30,
     this.remindersEnabled = true,
     this.quietUntil,
+    this.onlyWhenBehind = false,
+    this.reminderBudget,
+    this.healthSync = false,
+    this.markHeightCm = 20,
   });
 
   final int bottleMl;
@@ -20,6 +24,18 @@ class RefillSettings {
   /// Today's reminders are paused until this instant ("Pause for today").
   final DateTime? quietUntil;
 
+  /// Silence checkpoints the user is already ahead of.
+  final bool onlyWhenBehind;
+
+  /// Most water reminders a day; null means no limit.
+  final int? reminderBudget;
+
+  /// Write intake to Health Connect.
+  final bool healthSync;
+
+  /// Water height of the real bottle in cm, for printed time marks.
+  final int markHeightCm;
+
   RefillSettings copyWith({
     int? bottleMl,
     int? goalMl,
@@ -29,6 +45,11 @@ class RefillSettings {
     bool? remindersEnabled,
     DateTime? quietUntil,
     bool clearQuiet = false,
+    bool? onlyWhenBehind,
+    int? reminderBudget,
+    bool clearBudget = false,
+    bool? healthSync,
+    int? markHeightCm,
   }) => RefillSettings(
     bottleMl: bottleMl ?? this.bottleMl,
     goalMl: goalMl ?? this.goalMl,
@@ -37,12 +58,18 @@ class RefillSettings {
     snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
     remindersEnabled: remindersEnabled ?? this.remindersEnabled,
     quietUntil: clearQuiet ? null : (quietUntil ?? this.quietUntil),
+    onlyWhenBehind: onlyWhenBehind ?? this.onlyWhenBehind,
+    reminderBudget: clearBudget ? null : (reminderBudget ?? this.reminderBudget),
+    healthSync: healthSync ?? this.healthSync,
+    markHeightCm: markHeightCm ?? this.markHeightCm,
   );
 }
 
 enum IntakeSource { bottle, quick, dayEndFix }
 
 enum SupplementStatus { taken, skipped }
+
+enum SupplementTiming { any, withFood, emptyStomach }
 
 enum NotificationKind { checkpoint, nudge, supplement, merged, dayEnd, goalReached }
 
@@ -57,6 +84,9 @@ class SupplementSpec {
     this.stock,
     this.warnAt = 7,
     this.pillsPerDose = 1,
+    this.timing = SupplementTiming.any,
+    this.apartFrom,
+    this.apartHours = 2,
   });
 
   final int id;
@@ -69,6 +99,12 @@ class SupplementSpec {
   final int? stock;
   final int warnAt;
   final int pillsPerDose;
+
+  final SupplementTiming timing;
+
+  /// Keep at least [apartHours] hours away from this supplement's time.
+  final int? apartFrom;
+  final int apartHours;
 
   bool get lowStock => stock != null && stock! <= warnAt;
 }

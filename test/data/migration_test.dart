@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:refill/core/models.dart';
 import 'package:refill/data/database.dart';
 
 /// The v1 schema as the released app created it.
@@ -22,7 +23,7 @@ const _v1 = [
 ];
 
 void main() {
-  test('v1 database upgrades to v2 keeping data and creating the bottle', () async {
+  test('v1 database upgrades to v3 keeping data and creating the bottle', () async {
     final db = RefillDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -42,10 +43,18 @@ void main() {
 
     final bottle = await db.select(db.bottles).getSingle();
     expect([bottle.name, bottle.ml, bottle.active], ['My bottle', 650, true]);
-    expect(await db.customSelect('PRAGMA user_version').map((r) => r.read<int>('user_version')).getSingle(), 2);
+    expect(sup.timing, SupplementTiming.any);
+    expect(sup.apartFrom, isNull);
+    final settings = await db.select(db.settingsTable).getSingle();
+    expect(
+      [settings.onlyWhenBehind, settings.reminderBudget, settings.healthSync, settings.markHeightCm],
+      [false, null, false, 20],
+    );
+    expect(await db.select(db.reminderEvents).get(), isEmpty);
+    expect(await db.customSelect('PRAGMA user_version').map((r) => r.read<int>('user_version')).getSingle(), 3);
   });
 
-  test('fresh database starts at v2 with no bottles', () async {
+  test('fresh database starts at v3 with no bottles', () async {
     final db = RefillDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     expect(await db.select(db.bottles).get(), isEmpty);

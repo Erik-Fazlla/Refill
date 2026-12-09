@@ -4,7 +4,13 @@ import '../../engine/refill_engine.dart';
 enum TimelineState { done, next, upcoming }
 
 class TimelineItem {
-  const TimelineItem({required this.at, required this.label, required this.state, this.supplementId});
+  const TimelineItem({
+    required this.at,
+    required this.label,
+    required this.state,
+    this.supplementId,
+    this.silent = false,
+  });
 
   final DateTime at;
   final String label;
@@ -12,6 +18,9 @@ class TimelineItem {
 
   /// Set for a supplement that can still be marked taken.
   final int? supplementId;
+
+  /// A water checkpoint that will not notify (quiet mode or the budget).
+  final bool silent;
 }
 
 List<TimelineItem> buildTimeline(TodaySnapshot snap) => [

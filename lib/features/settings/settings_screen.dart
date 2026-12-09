@@ -88,6 +88,27 @@ class _SettingsView extends StatelessWidget {
               value: s.remindersEnabled,
               onChanged: (on) => save(s.copyWith(remindersEnabled: on)),
             ),
+            SwitchListTile(
+              key: const Key('onlyWhenBehind'),
+              title: const Text('Only when behind'),
+              subtitle: const Text('Skip reminders while you are ahead of pace'),
+              value: s.onlyWhenBehind,
+              onChanged: (on) => save(s.copyWith(onlyWhenBehind: on)),
+            ),
+            ListTile(
+              title: const Text('Most reminders a day'),
+              trailing: DropdownButton<int>(
+                key: const Key('reminderBudget'),
+                value: s.reminderBudget ?? 0,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final n in const [0, 4, 6, 8, 10])
+                    DropdownMenuItem(value: n, child: Text(n == 0 ? 'No limit' : '$n')),
+                ],
+                onChanged: (n) =>
+                    save(n == null || n == 0 ? s.copyWith(clearBudget: true) : s.copyWith(reminderBudget: n)),
+              ),
+            ),
             ListTile(
               title: const Text('Later snoozes for'),
               trailing: SegmentedButton<int>(

@@ -135,4 +135,27 @@ void main() {
     expect(bottles.where((b) => b.active), hasLength(1));
     expect((await repo.loadSettings())!.bottleMl, bottles.firstWhere((b) => b.active).ml);
   });
+
+  test('a v2 backup without the v3 fields restores with defaults', () async {
+    await seed(repo);
+    final json = jsonDecode(await repo.backup.export(DateTime(2026, 12, 9))) as Map<String, dynamic>;
+    json['schema'] = 2;
+    for (final r in json['tables']['settings'] as List) {
+      for (final k in ['onlyWhenBehind', 'reminderBudget', 'healthSync', 'healthSyncedId', 'markHeightCm']) {
+        (r as Map).remove(k);
+      }
+    }
+    for (final r in json['tables']['supplements'] as List) {
+      for (final k in ['timing', 'apartFrom', 'apartHours']) {
+        (r as Map).remove(k);
+      }
+    }
+    await repo.backup.replaceAll(repo.backup.decode(jsonEncode(json)));
+    final s = (await repo.loadSettings())!;
+    expect([s.onlyWhenBehind, s.reminderBudget, s.healthSync, s.markHeightCm], [false, null, false, 20]);
+    expect((await repo.activeSupplements()).single.timing, SupplementTiming.any);
+    // Restored entries count as already sent to Health Connect.
+    expect(await repo.healthSyncedId(), await repo.maxIntakeId());
+    expect(await repo.healthSyncedId(), greaterThan(0));
+  });
 }

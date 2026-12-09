@@ -103,6 +103,57 @@ class $SettingsTableTable extends SettingsTable with TableInfo<$SettingsTableTab
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _onlyWhenBehindMeta = const VerificationMeta('onlyWhenBehind');
+  @override
+  late final GeneratedColumn<bool> onlyWhenBehind = GeneratedColumn<bool>(
+    'only_when_behind',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("only_when_behind" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reminderBudgetMeta = const VerificationMeta('reminderBudget');
+  @override
+  late final GeneratedColumn<int> reminderBudget = GeneratedColumn<int>(
+    'reminder_budget',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _healthSyncMeta = const VerificationMeta('healthSync');
+  @override
+  late final GeneratedColumn<bool> healthSync = GeneratedColumn<bool>(
+    'health_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("health_sync" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _healthSyncedIdMeta = const VerificationMeta('healthSyncedId');
+  @override
+  late final GeneratedColumn<int> healthSyncedId = GeneratedColumn<int>(
+    'health_synced_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _markHeightCmMeta = const VerificationMeta('markHeightCm');
+  @override
+  late final GeneratedColumn<int> markHeightCm = GeneratedColumn<int>(
+    'mark_height_cm',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(20),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -115,6 +166,11 @@ class $SettingsTableTable extends SettingsTable with TableInfo<$SettingsTableTab
     unit,
     remindersEnabled,
     quietUntil,
+    onlyWhenBehind,
+    reminderBudget,
+    healthSync,
+    healthSyncedId,
+    markHeightCm,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -169,6 +225,30 @@ class $SettingsTableTable extends SettingsTable with TableInfo<$SettingsTableTab
     if (data.containsKey('quiet_until')) {
       context.handle(_quietUntilMeta, quietUntil.isAcceptableOrUnknown(data['quiet_until']!, _quietUntilMeta));
     }
+    if (data.containsKey('only_when_behind')) {
+      context.handle(
+        _onlyWhenBehindMeta,
+        onlyWhenBehind.isAcceptableOrUnknown(data['only_when_behind']!, _onlyWhenBehindMeta),
+      );
+    }
+    if (data.containsKey('reminder_budget')) {
+      context.handle(
+        _reminderBudgetMeta,
+        reminderBudget.isAcceptableOrUnknown(data['reminder_budget']!, _reminderBudgetMeta),
+      );
+    }
+    if (data.containsKey('health_sync')) {
+      context.handle(_healthSyncMeta, healthSync.isAcceptableOrUnknown(data['health_sync']!, _healthSyncMeta));
+    }
+    if (data.containsKey('health_synced_id')) {
+      context.handle(
+        _healthSyncedIdMeta,
+        healthSyncedId.isAcceptableOrUnknown(data['health_synced_id']!, _healthSyncedIdMeta),
+      );
+    }
+    if (data.containsKey('mark_height_cm')) {
+      context.handle(_markHeightCmMeta, markHeightCm.isAcceptableOrUnknown(data['mark_height_cm']!, _markHeightCmMeta));
+    }
     return context;
   }
 
@@ -191,6 +271,11 @@ class $SettingsTableTable extends SettingsTable with TableInfo<$SettingsTableTab
         data['${effectivePrefix}reminders_enabled'],
       )!,
       quietUntil: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}quiet_until']),
+      onlyWhenBehind: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}only_when_behind'])!,
+      reminderBudget: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}reminder_budget']),
+      healthSync: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}health_sync'])!,
+      healthSyncedId: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}health_synced_id'])!,
+      markHeightCm: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}mark_height_cm'])!,
     );
   }
 
@@ -211,6 +296,19 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
   final String unit;
   final bool remindersEnabled;
   final DateTime? quietUntil;
+
+  /// v3: remind only when behind the ideal pace.
+  final bool onlyWhenBehind;
+
+  /// v3: most water reminders a day; null means no limit.
+  final int? reminderBudget;
+
+  /// v3: write intake to Health Connect, and the last intake id sent.
+  final bool healthSync;
+  final int healthSyncedId;
+
+  /// v3: water height of the real bottle, for printed time marks.
+  final int markHeightCm;
   const SettingsRow({
     required this.id,
     required this.bottleMl,
@@ -222,6 +320,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     required this.unit,
     required this.remindersEnabled,
     this.quietUntil,
+    required this.onlyWhenBehind,
+    this.reminderBudget,
+    required this.healthSync,
+    required this.healthSyncedId,
+    required this.markHeightCm,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -240,6 +343,13 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     if (!nullToAbsent || quietUntil != null) {
       map['quiet_until'] = Variable<DateTime>(quietUntil);
     }
+    map['only_when_behind'] = Variable<bool>(onlyWhenBehind);
+    if (!nullToAbsent || reminderBudget != null) {
+      map['reminder_budget'] = Variable<int>(reminderBudget);
+    }
+    map['health_sync'] = Variable<bool>(healthSync);
+    map['health_synced_id'] = Variable<int>(healthSyncedId);
+    map['mark_height_cm'] = Variable<int>(markHeightCm);
     return map;
   }
 
@@ -255,6 +365,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       unit: Value(unit),
       remindersEnabled: Value(remindersEnabled),
       quietUntil: quietUntil == null && nullToAbsent ? const Value.absent() : Value(quietUntil),
+      onlyWhenBehind: Value(onlyWhenBehind),
+      reminderBudget: reminderBudget == null && nullToAbsent ? const Value.absent() : Value(reminderBudget),
+      healthSync: Value(healthSync),
+      healthSyncedId: Value(healthSyncedId),
+      markHeightCm: Value(markHeightCm),
     );
   }
 
@@ -271,6 +386,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       unit: serializer.fromJson<String>(json['unit']),
       remindersEnabled: serializer.fromJson<bool>(json['remindersEnabled']),
       quietUntil: serializer.fromJson<DateTime?>(json['quietUntil']),
+      onlyWhenBehind: serializer.fromJson<bool>(json['onlyWhenBehind']),
+      reminderBudget: serializer.fromJson<int?>(json['reminderBudget']),
+      healthSync: serializer.fromJson<bool>(json['healthSync']),
+      healthSyncedId: serializer.fromJson<int>(json['healthSyncedId']),
+      markHeightCm: serializer.fromJson<int>(json['markHeightCm']),
     );
   }
   @override
@@ -287,6 +407,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       'unit': serializer.toJson<String>(unit),
       'remindersEnabled': serializer.toJson<bool>(remindersEnabled),
       'quietUntil': serializer.toJson<DateTime?>(quietUntil),
+      'onlyWhenBehind': serializer.toJson<bool>(onlyWhenBehind),
+      'reminderBudget': serializer.toJson<int?>(reminderBudget),
+      'healthSync': serializer.toJson<bool>(healthSync),
+      'healthSyncedId': serializer.toJson<int>(healthSyncedId),
+      'markHeightCm': serializer.toJson<int>(markHeightCm),
     };
   }
 
@@ -301,6 +426,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     String? unit,
     bool? remindersEnabled,
     Value<DateTime?> quietUntil = const Value.absent(),
+    bool? onlyWhenBehind,
+    Value<int?> reminderBudget = const Value.absent(),
+    bool? healthSync,
+    int? healthSyncedId,
+    int? markHeightCm,
   }) => SettingsRow(
     id: id ?? this.id,
     bottleMl: bottleMl ?? this.bottleMl,
@@ -312,6 +442,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     unit: unit ?? this.unit,
     remindersEnabled: remindersEnabled ?? this.remindersEnabled,
     quietUntil: quietUntil.present ? quietUntil.value : this.quietUntil,
+    onlyWhenBehind: onlyWhenBehind ?? this.onlyWhenBehind,
+    reminderBudget: reminderBudget.present ? reminderBudget.value : this.reminderBudget,
+    healthSync: healthSync ?? this.healthSync,
+    healthSyncedId: healthSyncedId ?? this.healthSyncedId,
+    markHeightCm: markHeightCm ?? this.markHeightCm,
   );
   SettingsRow copyWithCompanion(SettingsTableCompanion data) {
     return SettingsRow(
@@ -325,6 +460,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       unit: data.unit.present ? data.unit.value : this.unit,
       remindersEnabled: data.remindersEnabled.present ? data.remindersEnabled.value : this.remindersEnabled,
       quietUntil: data.quietUntil.present ? data.quietUntil.value : this.quietUntil,
+      onlyWhenBehind: data.onlyWhenBehind.present ? data.onlyWhenBehind.value : this.onlyWhenBehind,
+      reminderBudget: data.reminderBudget.present ? data.reminderBudget.value : this.reminderBudget,
+      healthSync: data.healthSync.present ? data.healthSync.value : this.healthSync,
+      healthSyncedId: data.healthSyncedId.present ? data.healthSyncedId.value : this.healthSyncedId,
+      markHeightCm: data.markHeightCm.present ? data.markHeightCm.value : this.markHeightCm,
     );
   }
 
@@ -340,7 +480,12 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           ..write('weightKg: $weightKg, ')
           ..write('unit: $unit, ')
           ..write('remindersEnabled: $remindersEnabled, ')
-          ..write('quietUntil: $quietUntil')
+          ..write('quietUntil: $quietUntil, ')
+          ..write('onlyWhenBehind: $onlyWhenBehind, ')
+          ..write('reminderBudget: $reminderBudget, ')
+          ..write('healthSync: $healthSync, ')
+          ..write('healthSyncedId: $healthSyncedId, ')
+          ..write('markHeightCm: $markHeightCm')
           ..write(')'))
         .toString();
   }
@@ -357,6 +502,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     unit,
     remindersEnabled,
     quietUntil,
+    onlyWhenBehind,
+    reminderBudget,
+    healthSync,
+    healthSyncedId,
+    markHeightCm,
   );
   @override
   bool operator ==(Object other) =>
@@ -371,7 +521,12 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           other.weightKg == this.weightKg &&
           other.unit == this.unit &&
           other.remindersEnabled == this.remindersEnabled &&
-          other.quietUntil == this.quietUntil);
+          other.quietUntil == this.quietUntil &&
+          other.onlyWhenBehind == this.onlyWhenBehind &&
+          other.reminderBudget == this.reminderBudget &&
+          other.healthSync == this.healthSync &&
+          other.healthSyncedId == this.healthSyncedId &&
+          other.markHeightCm == this.markHeightCm);
 }
 
 class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
@@ -385,6 +540,11 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
   final Value<String> unit;
   final Value<bool> remindersEnabled;
   final Value<DateTime?> quietUntil;
+  final Value<bool> onlyWhenBehind;
+  final Value<int?> reminderBudget;
+  final Value<bool> healthSync;
+  final Value<int> healthSyncedId;
+  final Value<int> markHeightCm;
   const SettingsTableCompanion({
     this.id = const Value.absent(),
     this.bottleMl = const Value.absent(),
@@ -396,6 +556,11 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     this.unit = const Value.absent(),
     this.remindersEnabled = const Value.absent(),
     this.quietUntil = const Value.absent(),
+    this.onlyWhenBehind = const Value.absent(),
+    this.reminderBudget = const Value.absent(),
+    this.healthSync = const Value.absent(),
+    this.healthSyncedId = const Value.absent(),
+    this.markHeightCm = const Value.absent(),
   });
   SettingsTableCompanion.insert({
     this.id = const Value.absent(),
@@ -408,6 +573,11 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     this.unit = const Value.absent(),
     this.remindersEnabled = const Value.absent(),
     this.quietUntil = const Value.absent(),
+    this.onlyWhenBehind = const Value.absent(),
+    this.reminderBudget = const Value.absent(),
+    this.healthSync = const Value.absent(),
+    this.healthSyncedId = const Value.absent(),
+    this.markHeightCm = const Value.absent(),
   }) : bottleMl = Value(bottleMl),
        goalMl = Value(goalMl),
        wakeMinute = Value(wakeMinute),
@@ -423,6 +593,11 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     Expression<String>? unit,
     Expression<bool>? remindersEnabled,
     Expression<DateTime>? quietUntil,
+    Expression<bool>? onlyWhenBehind,
+    Expression<int>? reminderBudget,
+    Expression<bool>? healthSync,
+    Expression<int>? healthSyncedId,
+    Expression<int>? markHeightCm,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -435,6 +610,11 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
       if (unit != null) 'unit': unit,
       if (remindersEnabled != null) 'reminders_enabled': remindersEnabled,
       if (quietUntil != null) 'quiet_until': quietUntil,
+      if (onlyWhenBehind != null) 'only_when_behind': onlyWhenBehind,
+      if (reminderBudget != null) 'reminder_budget': reminderBudget,
+      if (healthSync != null) 'health_sync': healthSync,
+      if (healthSyncedId != null) 'health_synced_id': healthSyncedId,
+      if (markHeightCm != null) 'mark_height_cm': markHeightCm,
     });
   }
 
@@ -449,6 +629,11 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     Value<String>? unit,
     Value<bool>? remindersEnabled,
     Value<DateTime?>? quietUntil,
+    Value<bool>? onlyWhenBehind,
+    Value<int?>? reminderBudget,
+    Value<bool>? healthSync,
+    Value<int>? healthSyncedId,
+    Value<int>? markHeightCm,
   }) {
     return SettingsTableCompanion(
       id: id ?? this.id,
@@ -461,6 +646,11 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
       unit: unit ?? this.unit,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
       quietUntil: quietUntil ?? this.quietUntil,
+      onlyWhenBehind: onlyWhenBehind ?? this.onlyWhenBehind,
+      reminderBudget: reminderBudget ?? this.reminderBudget,
+      healthSync: healthSync ?? this.healthSync,
+      healthSyncedId: healthSyncedId ?? this.healthSyncedId,
+      markHeightCm: markHeightCm ?? this.markHeightCm,
     );
   }
 
@@ -497,6 +687,21 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     if (quietUntil.present) {
       map['quiet_until'] = Variable<DateTime>(quietUntil.value);
     }
+    if (onlyWhenBehind.present) {
+      map['only_when_behind'] = Variable<bool>(onlyWhenBehind.value);
+    }
+    if (reminderBudget.present) {
+      map['reminder_budget'] = Variable<int>(reminderBudget.value);
+    }
+    if (healthSync.present) {
+      map['health_sync'] = Variable<bool>(healthSync.value);
+    }
+    if (healthSyncedId.present) {
+      map['health_synced_id'] = Variable<int>(healthSyncedId.value);
+    }
+    if (markHeightCm.present) {
+      map['mark_height_cm'] = Variable<int>(markHeightCm.value);
+    }
     return map;
   }
 
@@ -512,7 +717,12 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsRow> {
           ..write('weightKg: $weightKg, ')
           ..write('unit: $unit, ')
           ..write('remindersEnabled: $remindersEnabled, ')
-          ..write('quietUntil: $quietUntil')
+          ..write('quietUntil: $quietUntil, ')
+          ..write('onlyWhenBehind: $onlyWhenBehind, ')
+          ..write('reminderBudget: $reminderBudget, ')
+          ..write('healthSync: $healthSync, ')
+          ..write('healthSyncedId: $healthSyncedId, ')
+          ..write('markHeightCm: $markHeightCm')
           ..write(')'))
         .toString();
   }
@@ -960,6 +1170,34 @@ class $SupplementsTable extends Supplements with TableInfo<$SupplementsTable, Su
     defaultValue: const Constant(1),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<SupplementTiming, String> timing = GeneratedColumn<String>(
+    'timing',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: Constant(SupplementTiming.any.name),
+  ).withConverter<SupplementTiming>($SupplementsTable.$convertertiming);
+  static const VerificationMeta _apartFromMeta = const VerificationMeta('apartFrom');
+  @override
+  late final GeneratedColumn<int> apartFrom = GeneratedColumn<int>(
+    'apart_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _apartHoursMeta = const VerificationMeta('apartHours');
+  @override
+  late final GeneratedColumn<int> apartHours = GeneratedColumn<int>(
+    'apart_hours',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     name,
@@ -970,6 +1208,9 @@ class $SupplementsTable extends Supplements with TableInfo<$SupplementsTable, Su
     stock,
     warnAt,
     pillsPerDose,
+    timing,
+    apartFrom,
+    apartHours,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1015,6 +1256,12 @@ class $SupplementsTable extends Supplements with TableInfo<$SupplementsTable, Su
     if (data.containsKey('pills_per_dose')) {
       context.handle(_pillsPerDoseMeta, pillsPerDose.isAcceptableOrUnknown(data['pills_per_dose']!, _pillsPerDoseMeta));
     }
+    if (data.containsKey('apart_from')) {
+      context.handle(_apartFromMeta, apartFrom.isAcceptableOrUnknown(data['apart_from']!, _apartFromMeta));
+    }
+    if (data.containsKey('apart_hours')) {
+      context.handle(_apartHoursMeta, apartHours.isAcceptableOrUnknown(data['apart_hours']!, _apartHoursMeta));
+    }
     return context;
   }
 
@@ -1033,6 +1280,11 @@ class $SupplementsTable extends Supplements with TableInfo<$SupplementsTable, Su
       stock: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}stock']),
       warnAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}warn_at'])!,
       pillsPerDose: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}pills_per_dose'])!,
+      timing: $SupplementsTable.$convertertiming.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}timing'])!,
+      ),
+      apartFrom: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}apart_from']),
+      apartHours: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}apart_hours'])!,
     );
   }
 
@@ -1040,6 +1292,9 @@ class $SupplementsTable extends Supplements with TableInfo<$SupplementsTable, Su
   $SupplementsTable createAlias(String alias) {
     return $SupplementsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<SupplementTiming, String, String> $convertertiming =
+      const EnumNameConverter<SupplementTiming>(SupplementTiming.values);
 }
 
 class SupplementRow extends DataClass implements Insertable<SupplementRow> {
@@ -1054,6 +1309,13 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
   final int? stock;
   final int warnAt;
   final int pillsPerDose;
+
+  /// v3: with food, empty stomach, or any time.
+  final SupplementTiming timing;
+
+  /// v3: keep this many hours apart from supplement [apartFrom].
+  final int? apartFrom;
+  final int apartHours;
   const SupplementRow({
     required this.id,
     required this.name,
@@ -1064,6 +1326,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
     this.stock,
     required this.warnAt,
     required this.pillsPerDose,
+    required this.timing,
+    this.apartFrom,
+    required this.apartHours,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1079,6 +1344,13 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
     }
     map['warn_at'] = Variable<int>(warnAt);
     map['pills_per_dose'] = Variable<int>(pillsPerDose);
+    {
+      map['timing'] = Variable<String>($SupplementsTable.$convertertiming.toSql(timing));
+    }
+    if (!nullToAbsent || apartFrom != null) {
+      map['apart_from'] = Variable<int>(apartFrom);
+    }
+    map['apart_hours'] = Variable<int>(apartHours);
     return map;
   }
 
@@ -1093,6 +1365,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
       stock: stock == null && nullToAbsent ? const Value.absent() : Value(stock),
       warnAt: Value(warnAt),
       pillsPerDose: Value(pillsPerDose),
+      timing: Value(timing),
+      apartFrom: apartFrom == null && nullToAbsent ? const Value.absent() : Value(apartFrom),
+      apartHours: Value(apartHours),
     );
   }
 
@@ -1108,6 +1383,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
       stock: serializer.fromJson<int?>(json['stock']),
       warnAt: serializer.fromJson<int>(json['warnAt']),
       pillsPerDose: serializer.fromJson<int>(json['pillsPerDose']),
+      timing: $SupplementsTable.$convertertiming.fromJson(serializer.fromJson<String>(json['timing'])),
+      apartFrom: serializer.fromJson<int?>(json['apartFrom']),
+      apartHours: serializer.fromJson<int>(json['apartHours']),
     );
   }
   @override
@@ -1123,6 +1401,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
       'stock': serializer.toJson<int?>(stock),
       'warnAt': serializer.toJson<int>(warnAt),
       'pillsPerDose': serializer.toJson<int>(pillsPerDose),
+      'timing': serializer.toJson<String>($SupplementsTable.$convertertiming.toJson(timing)),
+      'apartFrom': serializer.toJson<int?>(apartFrom),
+      'apartHours': serializer.toJson<int>(apartHours),
     };
   }
 
@@ -1136,6 +1417,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
     Value<int?> stock = const Value.absent(),
     int? warnAt,
     int? pillsPerDose,
+    SupplementTiming? timing,
+    Value<int?> apartFrom = const Value.absent(),
+    int? apartHours,
   }) => SupplementRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1146,6 +1430,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
     stock: stock.present ? stock.value : this.stock,
     warnAt: warnAt ?? this.warnAt,
     pillsPerDose: pillsPerDose ?? this.pillsPerDose,
+    timing: timing ?? this.timing,
+    apartFrom: apartFrom.present ? apartFrom.value : this.apartFrom,
+    apartHours: apartHours ?? this.apartHours,
   );
   SupplementRow copyWithCompanion(SupplementsCompanion data) {
     return SupplementRow(
@@ -1158,6 +1445,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
       stock: data.stock.present ? data.stock.value : this.stock,
       warnAt: data.warnAt.present ? data.warnAt.value : this.warnAt,
       pillsPerDose: data.pillsPerDose.present ? data.pillsPerDose.value : this.pillsPerDose,
+      timing: data.timing.present ? data.timing.value : this.timing,
+      apartFrom: data.apartFrom.present ? data.apartFrom.value : this.apartFrom,
+      apartHours: data.apartHours.present ? data.apartHours.value : this.apartHours,
     );
   }
 
@@ -1172,13 +1462,29 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
           ..write('active: $active, ')
           ..write('stock: $stock, ')
           ..write('warnAt: $warnAt, ')
-          ..write('pillsPerDose: $pillsPerDose')
+          ..write('pillsPerDose: $pillsPerDose, ')
+          ..write('timing: $timing, ')
+          ..write('apartFrom: $apartFrom, ')
+          ..write('apartHours: $apartHours')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, dose, minuteOfDay, weekdaysMask, active, stock, warnAt, pillsPerDose);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    dose,
+    minuteOfDay,
+    weekdaysMask,
+    active,
+    stock,
+    warnAt,
+    pillsPerDose,
+    timing,
+    apartFrom,
+    apartHours,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1191,7 +1497,10 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
           other.active == this.active &&
           other.stock == this.stock &&
           other.warnAt == this.warnAt &&
-          other.pillsPerDose == this.pillsPerDose);
+          other.pillsPerDose == this.pillsPerDose &&
+          other.timing == this.timing &&
+          other.apartFrom == this.apartFrom &&
+          other.apartHours == this.apartHours);
 }
 
 class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
@@ -1204,6 +1513,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
   final Value<int?> stock;
   final Value<int> warnAt;
   final Value<int> pillsPerDose;
+  final Value<SupplementTiming> timing;
+  final Value<int?> apartFrom;
+  final Value<int> apartHours;
   const SupplementsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1214,6 +1526,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     this.stock = const Value.absent(),
     this.warnAt = const Value.absent(),
     this.pillsPerDose = const Value.absent(),
+    this.timing = const Value.absent(),
+    this.apartFrom = const Value.absent(),
+    this.apartHours = const Value.absent(),
   });
   SupplementsCompanion.insert({
     this.id = const Value.absent(),
@@ -1225,6 +1540,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     this.stock = const Value.absent(),
     this.warnAt = const Value.absent(),
     this.pillsPerDose = const Value.absent(),
+    this.timing = const Value.absent(),
+    this.apartFrom = const Value.absent(),
+    this.apartHours = const Value.absent(),
   }) : name = Value(name),
        dose = Value(dose),
        minuteOfDay = Value(minuteOfDay),
@@ -1239,6 +1557,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     Expression<int>? stock,
     Expression<int>? warnAt,
     Expression<int>? pillsPerDose,
+    Expression<String>? timing,
+    Expression<int>? apartFrom,
+    Expression<int>? apartHours,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1250,6 +1571,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
       if (stock != null) 'stock': stock,
       if (warnAt != null) 'warn_at': warnAt,
       if (pillsPerDose != null) 'pills_per_dose': pillsPerDose,
+      if (timing != null) 'timing': timing,
+      if (apartFrom != null) 'apart_from': apartFrom,
+      if (apartHours != null) 'apart_hours': apartHours,
     });
   }
 
@@ -1263,6 +1587,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     Value<int?>? stock,
     Value<int>? warnAt,
     Value<int>? pillsPerDose,
+    Value<SupplementTiming>? timing,
+    Value<int?>? apartFrom,
+    Value<int>? apartHours,
   }) {
     return SupplementsCompanion(
       id: id ?? this.id,
@@ -1274,6 +1601,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
       stock: stock ?? this.stock,
       warnAt: warnAt ?? this.warnAt,
       pillsPerDose: pillsPerDose ?? this.pillsPerDose,
+      timing: timing ?? this.timing,
+      apartFrom: apartFrom ?? this.apartFrom,
+      apartHours: apartHours ?? this.apartHours,
     );
   }
 
@@ -1307,6 +1637,15 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     if (pillsPerDose.present) {
       map['pills_per_dose'] = Variable<int>(pillsPerDose.value);
     }
+    if (timing.present) {
+      map['timing'] = Variable<String>($SupplementsTable.$convertertiming.toSql(timing.value));
+    }
+    if (apartFrom.present) {
+      map['apart_from'] = Variable<int>(apartFrom.value);
+    }
+    if (apartHours.present) {
+      map['apart_hours'] = Variable<int>(apartHours.value);
+    }
     return map;
   }
 
@@ -1321,7 +1660,10 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
           ..write('active: $active, ')
           ..write('stock: $stock, ')
           ..write('warnAt: $warnAt, ')
-          ..write('pillsPerDose: $pillsPerDose')
+          ..write('pillsPerDose: $pillsPerDose, ')
+          ..write('timing: $timing, ')
+          ..write('apartFrom: $apartFrom, ')
+          ..write('apartHours: $apartHours')
           ..write(')'))
         .toString();
   }
@@ -2247,6 +2589,245 @@ class BottlesCompanion extends UpdateCompanion<BottleRow> {
   }
 }
 
+class $ReminderEventsTable extends ReminderEvents with TableInfo<$ReminderEventsTable, ReminderEventRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReminderEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+  );
+  static const VerificationMeta _dayKeyMeta = const VerificationMeta('dayKey');
+  @override
+  late final GeneratedColumn<int> dayKey = GeneratedColumn<int>(
+    'day_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shownMeta = const VerificationMeta('shown');
+  @override
+  late final GeneratedColumn<bool> shown = GeneratedColumn<bool>(
+    'shown',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("shown" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, dayKey, at, shown];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminder_events';
+  @override
+  VerificationContext validateIntegrity(Insertable<ReminderEventRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('day_key')) {
+      context.handle(_dayKeyMeta, dayKey.isAcceptableOrUnknown(data['day_key']!, _dayKeyMeta));
+    } else if (isInserting) {
+      context.missing(_dayKeyMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('shown')) {
+      context.handle(_shownMeta, shown.isAcceptableOrUnknown(data['shown']!, _shownMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReminderEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReminderEventRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      dayKey: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}day_key'])!,
+      at: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}at'])!,
+      shown: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}shown'])!,
+    );
+  }
+
+  @override
+  $ReminderEventsTable createAlias(String alias) {
+    return $ReminderEventsTable(attachedDatabase, alias);
+  }
+}
+
+class ReminderEventRow extends DataClass implements Insertable<ReminderEventRow> {
+  final int id;
+  final int dayKey;
+  final DateTime at;
+  final bool shown;
+  const ReminderEventRow({required this.id, required this.dayKey, required this.at, required this.shown});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['day_key'] = Variable<int>(dayKey);
+    map['at'] = Variable<DateTime>(at);
+    map['shown'] = Variable<bool>(shown);
+    return map;
+  }
+
+  ReminderEventsCompanion toCompanion(bool nullToAbsent) {
+    return ReminderEventsCompanion(id: Value(id), dayKey: Value(dayKey), at: Value(at), shown: Value(shown));
+  }
+
+  factory ReminderEventRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReminderEventRow(
+      id: serializer.fromJson<int>(json['id']),
+      dayKey: serializer.fromJson<int>(json['dayKey']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      shown: serializer.fromJson<bool>(json['shown']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dayKey': serializer.toJson<int>(dayKey),
+      'at': serializer.toJson<DateTime>(at),
+      'shown': serializer.toJson<bool>(shown),
+    };
+  }
+
+  ReminderEventRow copyWith({int? id, int? dayKey, DateTime? at, bool? shown}) =>
+      ReminderEventRow(id: id ?? this.id, dayKey: dayKey ?? this.dayKey, at: at ?? this.at, shown: shown ?? this.shown);
+  ReminderEventRow copyWithCompanion(ReminderEventsCompanion data) {
+    return ReminderEventRow(
+      id: data.id.present ? data.id.value : this.id,
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+      at: data.at.present ? data.at.value : this.at,
+      shown: data.shown.present ? data.shown.value : this.shown,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReminderEventRow(')
+          ..write('id: $id, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('at: $at, ')
+          ..write('shown: $shown')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, dayKey, at, shown);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReminderEventRow &&
+          other.id == this.id &&
+          other.dayKey == this.dayKey &&
+          other.at == this.at &&
+          other.shown == this.shown);
+}
+
+class ReminderEventsCompanion extends UpdateCompanion<ReminderEventRow> {
+  final Value<int> id;
+  final Value<int> dayKey;
+  final Value<DateTime> at;
+  final Value<bool> shown;
+  const ReminderEventsCompanion({
+    this.id = const Value.absent(),
+    this.dayKey = const Value.absent(),
+    this.at = const Value.absent(),
+    this.shown = const Value.absent(),
+  });
+  ReminderEventsCompanion.insert({
+    this.id = const Value.absent(),
+    required int dayKey,
+    required DateTime at,
+    this.shown = const Value.absent(),
+  }) : dayKey = Value(dayKey),
+       at = Value(at);
+  static Insertable<ReminderEventRow> custom({
+    Expression<int>? id,
+    Expression<int>? dayKey,
+    Expression<DateTime>? at,
+    Expression<bool>? shown,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dayKey != null) 'day_key': dayKey,
+      if (at != null) 'at': at,
+      if (shown != null) 'shown': shown,
+    });
+  }
+
+  ReminderEventsCompanion copyWith({Value<int>? id, Value<int>? dayKey, Value<DateTime>? at, Value<bool>? shown}) {
+    return ReminderEventsCompanion(
+      id: id ?? this.id,
+      dayKey: dayKey ?? this.dayKey,
+      at: at ?? this.at,
+      shown: shown ?? this.shown,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dayKey.present) {
+      map['day_key'] = Variable<int>(dayKey.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (shown.present) {
+      map['shown'] = Variable<bool>(shown.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReminderEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('at: $at, ')
+          ..write('shown: $shown')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$RefillDatabase extends GeneratedDatabase {
   _$RefillDatabase(QueryExecutor e) : super(e);
   $RefillDatabaseManager get managers => $RefillDatabaseManager(this);
@@ -2256,6 +2837,7 @@ abstract class _$RefillDatabase extends GeneratedDatabase {
   late final $SupplementLogsTable supplementLogs = $SupplementLogsTable(this);
   late final $NotificationLogsTable notificationLogs = $NotificationLogsTable(this);
   late final $BottlesTable bottles = $BottlesTable(this);
+  late final $ReminderEventsTable reminderEvents = $ReminderEventsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
@@ -2266,6 +2848,7 @@ abstract class _$RefillDatabase extends GeneratedDatabase {
     supplementLogs,
     notificationLogs,
     bottles,
+    reminderEvents,
   ];
 }
 
@@ -2281,6 +2864,11 @@ typedef $$SettingsTableTableCreateCompanionBuilder =
       Value<String> unit,
       Value<bool> remindersEnabled,
       Value<DateTime?> quietUntil,
+      Value<bool> onlyWhenBehind,
+      Value<int?> reminderBudget,
+      Value<bool> healthSync,
+      Value<int> healthSyncedId,
+      Value<int> markHeightCm,
     });
 typedef $$SettingsTableTableUpdateCompanionBuilder =
     SettingsTableCompanion Function({
@@ -2294,6 +2882,11 @@ typedef $$SettingsTableTableUpdateCompanionBuilder =
       Value<String> unit,
       Value<bool> remindersEnabled,
       Value<DateTime?> quietUntil,
+      Value<bool> onlyWhenBehind,
+      Value<int?> reminderBudget,
+      Value<bool> healthSync,
+      Value<int> healthSyncedId,
+      Value<int> markHeightCm,
     });
 
 class $$SettingsTableTableFilterComposer extends Composer<_$RefillDatabase, $SettingsTableTable> {
@@ -2331,6 +2924,21 @@ class $$SettingsTableTableFilterComposer extends Composer<_$RefillDatabase, $Set
 
   ColumnFilters<DateTime> get quietUntil =>
       $composableBuilder(column: $table.quietUntil, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get onlyWhenBehind =>
+      $composableBuilder(column: $table.onlyWhenBehind, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get reminderBudget =>
+      $composableBuilder(column: $table.reminderBudget, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get healthSync =>
+      $composableBuilder(column: $table.healthSync, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get healthSyncedId =>
+      $composableBuilder(column: $table.healthSyncedId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get markHeightCm =>
+      $composableBuilder(column: $table.markHeightCm, builder: (column) => ColumnFilters(column));
 }
 
 class $$SettingsTableTableOrderingComposer extends Composer<_$RefillDatabase, $SettingsTableTable> {
@@ -2369,6 +2977,21 @@ class $$SettingsTableTableOrderingComposer extends Composer<_$RefillDatabase, $S
 
   ColumnOrderings<DateTime> get quietUntil =>
       $composableBuilder(column: $table.quietUntil, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get onlyWhenBehind =>
+      $composableBuilder(column: $table.onlyWhenBehind, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get reminderBudget =>
+      $composableBuilder(column: $table.reminderBudget, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get healthSync =>
+      $composableBuilder(column: $table.healthSync, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get healthSyncedId =>
+      $composableBuilder(column: $table.healthSyncedId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get markHeightCm =>
+      $composableBuilder(column: $table.markHeightCm, builder: (column) => ColumnOrderings(column));
 }
 
 class $$SettingsTableTableAnnotationComposer extends Composer<_$RefillDatabase, $SettingsTableTable> {
@@ -2401,6 +3024,19 @@ class $$SettingsTableTableAnnotationComposer extends Composer<_$RefillDatabase, 
 
   GeneratedColumn<DateTime> get quietUntil =>
       $composableBuilder(column: $table.quietUntil, builder: (column) => column);
+
+  GeneratedColumn<bool> get onlyWhenBehind =>
+      $composableBuilder(column: $table.onlyWhenBehind, builder: (column) => column);
+
+  GeneratedColumn<int> get reminderBudget =>
+      $composableBuilder(column: $table.reminderBudget, builder: (column) => column);
+
+  GeneratedColumn<bool> get healthSync => $composableBuilder(column: $table.healthSync, builder: (column) => column);
+
+  GeneratedColumn<int> get healthSyncedId =>
+      $composableBuilder(column: $table.healthSyncedId, builder: (column) => column);
+
+  GeneratedColumn<int> get markHeightCm => $composableBuilder(column: $table.markHeightCm, builder: (column) => column);
 }
 
 class $$SettingsTableTableTableManager
@@ -2438,6 +3074,11 @@ class $$SettingsTableTableTableManager
                 Value<String> unit = const Value.absent(),
                 Value<bool> remindersEnabled = const Value.absent(),
                 Value<DateTime?> quietUntil = const Value.absent(),
+                Value<bool> onlyWhenBehind = const Value.absent(),
+                Value<int?> reminderBudget = const Value.absent(),
+                Value<bool> healthSync = const Value.absent(),
+                Value<int> healthSyncedId = const Value.absent(),
+                Value<int> markHeightCm = const Value.absent(),
               }) => SettingsTableCompanion(
                 id: id,
                 bottleMl: bottleMl,
@@ -2449,6 +3090,11 @@ class $$SettingsTableTableTableManager
                 unit: unit,
                 remindersEnabled: remindersEnabled,
                 quietUntil: quietUntil,
+                onlyWhenBehind: onlyWhenBehind,
+                reminderBudget: reminderBudget,
+                healthSync: healthSync,
+                healthSyncedId: healthSyncedId,
+                markHeightCm: markHeightCm,
               ),
           createCompanionCallback:
               ({
@@ -2462,6 +3108,11 @@ class $$SettingsTableTableTableManager
                 Value<String> unit = const Value.absent(),
                 Value<bool> remindersEnabled = const Value.absent(),
                 Value<DateTime?> quietUntil = const Value.absent(),
+                Value<bool> onlyWhenBehind = const Value.absent(),
+                Value<int?> reminderBudget = const Value.absent(),
+                Value<bool> healthSync = const Value.absent(),
+                Value<int> healthSyncedId = const Value.absent(),
+                Value<int> markHeightCm = const Value.absent(),
               }) => SettingsTableCompanion.insert(
                 id: id,
                 bottleMl: bottleMl,
@@ -2473,6 +3124,11 @@ class $$SettingsTableTableTableManager
                 unit: unit,
                 remindersEnabled: remindersEnabled,
                 quietUntil: quietUntil,
+                onlyWhenBehind: onlyWhenBehind,
+                reminderBudget: reminderBudget,
+                healthSync: healthSync,
+                healthSyncedId: healthSyncedId,
+                markHeightCm: markHeightCm,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -2685,6 +3341,9 @@ typedef $$SupplementsTableCreateCompanionBuilder =
       Value<int?> stock,
       Value<int> warnAt,
       Value<int> pillsPerDose,
+      Value<SupplementTiming> timing,
+      Value<int?> apartFrom,
+      Value<int> apartHours,
     });
 typedef $$SupplementsTableUpdateCompanionBuilder =
     SupplementsCompanion Function({
@@ -2697,6 +3356,9 @@ typedef $$SupplementsTableUpdateCompanionBuilder =
       Value<int?> stock,
       Value<int> warnAt,
       Value<int> pillsPerDose,
+      Value<SupplementTiming> timing,
+      Value<int?> apartFrom,
+      Value<int> apartHours,
     });
 
 final class $$SupplementsTableReferences extends BaseReferences<_$RefillDatabase, $SupplementsTable, SupplementRow> {
@@ -2747,6 +3409,15 @@ class $$SupplementsTableFilterComposer extends Composer<_$RefillDatabase, $Suppl
 
   ColumnFilters<int> get pillsPerDose =>
       $composableBuilder(column: $table.pillsPerDose, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<SupplementTiming, SupplementTiming, String> get timing =>
+      $composableBuilder(column: $table.timing, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get apartFrom =>
+      $composableBuilder(column: $table.apartFrom, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get apartHours =>
+      $composableBuilder(column: $table.apartHours, builder: (column) => ColumnFilters(column));
 
   Expression<bool> supplementLogsRefs(Expression<bool> Function($$SupplementLogsTableFilterComposer f) f) {
     final $$SupplementLogsTableFilterComposer composer = $composerBuilder(
@@ -2800,6 +3471,15 @@ class $$SupplementsTableOrderingComposer extends Composer<_$RefillDatabase, $Sup
 
   ColumnOrderings<int> get pillsPerDose =>
       $composableBuilder(column: $table.pillsPerDose, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get timing =>
+      $composableBuilder(column: $table.timing, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get apartFrom =>
+      $composableBuilder(column: $table.apartFrom, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get apartHours =>
+      $composableBuilder(column: $table.apartHours, builder: (column) => ColumnOrderings(column));
 }
 
 class $$SupplementsTableAnnotationComposer extends Composer<_$RefillDatabase, $SupplementsTable> {
@@ -2827,6 +3507,13 @@ class $$SupplementsTableAnnotationComposer extends Composer<_$RefillDatabase, $S
   GeneratedColumn<int> get warnAt => $composableBuilder(column: $table.warnAt, builder: (column) => column);
 
   GeneratedColumn<int> get pillsPerDose => $composableBuilder(column: $table.pillsPerDose, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SupplementTiming, String> get timing =>
+      $composableBuilder(column: $table.timing, builder: (column) => column);
+
+  GeneratedColumn<int> get apartFrom => $composableBuilder(column: $table.apartFrom, builder: (column) => column);
+
+  GeneratedColumn<int> get apartHours => $composableBuilder(column: $table.apartHours, builder: (column) => column);
 
   Expression<T> supplementLogsRefs<T extends Object>(
     Expression<T> Function($$SupplementLogsTableAnnotationComposer a) f,
@@ -2883,6 +3570,9 @@ class $$SupplementsTableTableManager
                 Value<int?> stock = const Value.absent(),
                 Value<int> warnAt = const Value.absent(),
                 Value<int> pillsPerDose = const Value.absent(),
+                Value<SupplementTiming> timing = const Value.absent(),
+                Value<int?> apartFrom = const Value.absent(),
+                Value<int> apartHours = const Value.absent(),
               }) => SupplementsCompanion(
                 id: id,
                 name: name,
@@ -2893,6 +3583,9 @@ class $$SupplementsTableTableManager
                 stock: stock,
                 warnAt: warnAt,
                 pillsPerDose: pillsPerDose,
+                timing: timing,
+                apartFrom: apartFrom,
+                apartHours: apartHours,
               ),
           createCompanionCallback:
               ({
@@ -2905,6 +3598,9 @@ class $$SupplementsTableTableManager
                 Value<int?> stock = const Value.absent(),
                 Value<int> warnAt = const Value.absent(),
                 Value<int> pillsPerDose = const Value.absent(),
+                Value<SupplementTiming> timing = const Value.absent(),
+                Value<int?> apartFrom = const Value.absent(),
+                Value<int> apartHours = const Value.absent(),
               }) => SupplementsCompanion.insert(
                 id: id,
                 name: name,
@@ -2915,6 +3611,9 @@ class $$SupplementsTableTableManager
                 stock: stock,
                 warnAt: warnAt,
                 pillsPerDose: pillsPerDose,
+                timing: timing,
+                apartFrom: apartFrom,
+                apartHours: apartHours,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3539,6 +4238,130 @@ typedef $$BottlesTableProcessedTableManager =
       BottleRow,
       PrefetchHooks Function()
     >;
+typedef $$ReminderEventsTableCreateCompanionBuilder =
+    ReminderEventsCompanion Function({Value<int> id, required int dayKey, required DateTime at, Value<bool> shown});
+typedef $$ReminderEventsTableUpdateCompanionBuilder =
+    ReminderEventsCompanion Function({Value<int> id, Value<int> dayKey, Value<DateTime> at, Value<bool> shown});
+
+class $$ReminderEventsTableFilterComposer extends Composer<_$RefillDatabase, $ReminderEventsTable> {
+  $$ReminderEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get at => $composableBuilder(column: $table.at, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get shown => $composableBuilder(column: $table.shown, builder: (column) => ColumnFilters(column));
+}
+
+class $$ReminderEventsTableOrderingComposer extends Composer<_$RefillDatabase, $ReminderEventsTable> {
+  $$ReminderEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get shown =>
+      $composableBuilder(column: $table.shown, builder: (column) => ColumnOrderings(column));
+}
+
+class $$ReminderEventsTableAnnotationComposer extends Composer<_$RefillDatabase, $ReminderEventsTable> {
+  $$ReminderEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get dayKey => $composableBuilder(column: $table.dayKey, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at => $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<bool> get shown => $composableBuilder(column: $table.shown, builder: (column) => column);
+}
+
+class $$ReminderEventsTableTableManager
+    extends
+        RootTableManager<
+          _$RefillDatabase,
+          $ReminderEventsTable,
+          ReminderEventRow,
+          $$ReminderEventsTableFilterComposer,
+          $$ReminderEventsTableOrderingComposer,
+          $$ReminderEventsTableAnnotationComposer,
+          $$ReminderEventsTableCreateCompanionBuilder,
+          $$ReminderEventsTableUpdateCompanionBuilder,
+          (ReminderEventRow, BaseReferences<_$RefillDatabase, $ReminderEventsTable, ReminderEventRow>),
+          ReminderEventRow,
+          PrefetchHooks Function()
+        > {
+  $$ReminderEventsTableTableManager(_$RefillDatabase db, $ReminderEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$ReminderEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$ReminderEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$ReminderEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> dayKey = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<bool> shown = const Value.absent(),
+              }) => ReminderEventsCompanion(id: id, dayKey: dayKey, at: at, shown: shown),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int dayKey,
+                required DateTime at,
+                Value<bool> shown = const Value.absent(),
+              }) => ReminderEventsCompanion.insert(id: id, dayKey: dayKey, at: at, shown: shown),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReminderEventsTable, ReminderEventRow>(table),
+                  BaseReferences<_$RefillDatabase, $ReminderEventsTable, ReminderEventRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReminderEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$RefillDatabase,
+      $ReminderEventsTable,
+      ReminderEventRow,
+      $$ReminderEventsTableFilterComposer,
+      $$ReminderEventsTableOrderingComposer,
+      $$ReminderEventsTableAnnotationComposer,
+      $$ReminderEventsTableCreateCompanionBuilder,
+      $$ReminderEventsTableUpdateCompanionBuilder,
+      (ReminderEventRow, BaseReferences<_$RefillDatabase, $ReminderEventsTable, ReminderEventRow>),
+      ReminderEventRow,
+      PrefetchHooks Function()
+    >;
 
 class $RefillDatabaseManager {
   final _$RefillDatabase _db;
@@ -3550,4 +4373,5 @@ class $RefillDatabaseManager {
   $$NotificationLogsTableTableManager get notificationLogs =>
       $$NotificationLogsTableTableManager(_db, _db.notificationLogs);
   $$BottlesTableTableManager get bottles => $$BottlesTableTableManager(_db, _db.bottles);
+  $$ReminderEventsTableTableManager get reminderEvents => $$ReminderEventsTableTableManager(_db, _db.reminderEvents);
 }

@@ -2,6 +2,7 @@ import '../core/stock.dart';
 import '../core/bottle.dart';
 import '../core/day_window.dart';
 import '../core/models.dart';
+import '../core/pace.dart';
 import '../core/planner.dart';
 import '../data/refill_repository.dart';
 import '../notify/reminder_specs.dart';
@@ -26,7 +27,15 @@ class TodaySnapshot {
     required this.plan,
     required this.supplements,
     this.bottles = const [],
+    this.notifying = const {},
+    this.skippedToday = 0,
   });
+
+  /// Checkpoints of [plan] that will notify; the rest are silent.
+  final Set<int> notifying;
+
+  /// Reminders a fixed schedule would have sent today that Refill did not.
+  final int skippedToday;
 
   final RefillSettings settings;
   final List<Bottle> bottles;
@@ -88,6 +97,8 @@ class RefillEngine {
       }
     }
     todays.sort((a, b) => a.at.compareTo(b.at));
+    await repo.markFiredReminders(now);
+    final shown = await repo.shownReminders(day);
     return TodaySnapshot(
       settings: s,
       logicalDay: day,
@@ -97,6 +108,8 @@ class RefillEngine {
       plan: plan,
       supplements: todays,
       bottles: await repo.bottles(),
+      notifying: notifyingCheckpoints(plan: plan, settings: s, isToday: true, consumedMl: consumed, shownToday: shown),
+      skippedToday: skippedReminders(settings: s, logicalDay: day, now: now, shown: shown),
     );
   }
 
@@ -133,6 +146,7 @@ class RefillEngine {
     final s = snap.settings;
     final quiet = s.quietUntil;
     final todayOn = quiet == null || !snap.now.isBefore(quiet);
+    final upcomingNotify = [for (final p in upcoming) notifyingCheckpoints(plan: p, settings: s, isToday: false)];
     await scheduler.apply(
       s.remindersEnabled
           ? buildReminders(
@@ -140,9 +154,20 @@ class RefillEngine {
               upcoming: upcoming,
               settings: s,
               supplements: {for (final x in sups) x.id: x},
+              todayNotify: snap.notifying,
+              upcomingNotify: upcomingNotify,
             )
           : const [],
     );
+    // Remember which water reminders are out, so the next replan can tell
+    // which of them fired (for the budget and the skipped count).
+    await repo.recordScheduledReminders([
+      if (s.remindersEnabled && todayOn)
+        for (final i in snap.notifying) (snap.logicalDay, snap.plan.checkpoints[i].at),
+      if (s.remindersEnabled)
+        for (var d = 0; d < upcoming.length; d++)
+          for (final i in upcomingNotify[d]) (upcoming[d].logicalDay, upcoming[d].checkpoints[i].at),
+    ], snap.now);
   }
 
   /// Returns null for [BottleAnswer.later]: nothing changes, the caller snoozes.

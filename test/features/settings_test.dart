@@ -43,6 +43,17 @@ void main() {
     await tester.tap(find.text('Reminders'));
     await settle(tester);
 
+    await tester.tap(find.text('Only when behind'));
+    await settle(tester);
+    expect((await tester.runAsync(h.repo.loadSettings))!.onlyWhenBehind, isTrue);
+    await tester.tap(find.byKey(const Key('reminderBudget')));
+    await settle(tester);
+    await tester.tap(find.text('6').last);
+    await settle(tester);
+    expect((await tester.runAsync(h.repo.loadSettings))!.reminderBudget, 6);
+
+    await tester.ensureVisible(find.text('Pause for today'));
+    await settle(tester);
     await tester.tap(find.text('Pause for today'));
     await settle(tester);
     expect((await tester.runAsync(h.repo.loadSettings))!.quietUntil, isNotNull);

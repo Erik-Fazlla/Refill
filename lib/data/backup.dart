@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 import '../core/day_window.dart';
+import '../core/models.dart';
 import 'database.dart';
 
 const backupAppId = 'refill';
@@ -97,13 +98,21 @@ class BackupCodec {
         await db.delete(db.settingsTable).go();
         await db.delete(db.notificationLogs).go();
         await db.batch((b) {
-          b.insertAll(db.settingsTable, [for (final r in data.rows('settings')) SettingsRow.fromJson(r)]);
-          b.insertAll(db.supplements, [for (final r in data.rows('supplements')) SupplementRow.fromJson(r)]);
+          b.insertAll(db.settingsTable, [
+            for (final r in data.rows('settings')) SettingsRow.fromJson(_settingsDefaults(r)),
+          ]);
+          b.insertAll(db.supplements, [
+            for (final r in data.rows('supplements')) SupplementRow.fromJson(_supplementDefaults(r)),
+          ]);
           b.insertAll(db.intakeEntries, [for (final r in data.rows('intake_entries')) IntakeRow.fromJson(r)]);
           b.insertAll(db.supplementLogs, [for (final r in data.rows('supplement_logs')) SupplementLogRow.fromJson(r)]);
           b.insertAll(db.bottles, [for (final r in data.rows('bottles')) BottleRow.fromJson(r)]);
         });
-        await _normaliseBottles(SettingsRow.fromJson(data.rows('settings').first));
+        await _normaliseBottles(SettingsRow.fromJson(_settingsDefaults(data.rows('settings').first)));
+        // Health Connect already has what this phone synced; do not resend.
+        final maxId = db.intakeEntries.id.max();
+        final top = await (db.selectOnly(db.intakeEntries)..addColumns([maxId])).map((r) => r.read(maxId)).getSingle();
+        await db.update(db.settingsTable).write(SettingsTableCompanion(healthSyncedId: Value(top ?? 0)));
       });
     } on BackupFormatException {
       rethrow;
@@ -133,4 +142,21 @@ class BackupCodec {
     )..where((t) => t.id.equals(active.id))).write(const BottlesCompanion(active: Value(true)));
     await db.update(db.settingsTable).write(SettingsTableCompanion(bottleMl: Value(active.ml)));
   }
+
+  /// Older backups lack v3 fields; give them their defaults.
+  static Map<String, dynamic> _settingsDefaults(Map<String, dynamic> r) => {
+    'onlyWhenBehind': false,
+    'reminderBudget': null,
+    'healthSync': false,
+    'healthSyncedId': 0,
+    'markHeightCm': 20,
+    ...r,
+  };
+
+  static Map<String, dynamic> _supplementDefaults(Map<String, dynamic> r) => {
+    'timing': SupplementTiming.any.name,
+    'apartFrom': null,
+    'apartHours': 2,
+    ...r,
+  };
 }

@@ -23,6 +23,10 @@ class RefillRepository {
       snoozeMinutes: row.snoozeMinutes,
       remindersEnabled: row.remindersEnabled,
       quietUntil: row.quietUntil,
+      onlyWhenBehind: row.onlyWhenBehind,
+      reminderBudget: row.reminderBudget,
+      healthSync: row.healthSync,
+      markHeightCm: row.markHeightCm,
     );
   }
 
@@ -54,6 +58,10 @@ class RefillRepository {
           snoozeMinutes: Value(s.snoozeMinutes),
           remindersEnabled: Value(s.remindersEnabled),
           quietUntil: Value(s.quietUntil),
+          onlyWhenBehind: Value(s.onlyWhenBehind),
+          reminderBudget: Value(s.reminderBudget),
+          healthSync: Value(s.healthSync),
+          markHeightCm: Value(s.markHeightCm),
         ),
       );
 
@@ -106,6 +114,9 @@ class RefillRepository {
     required Set<int> weekdays,
     int? stock,
     int warnAt = 7,
+    SupplementTiming timing = SupplementTiming.any,
+    int? apartFrom,
+    int apartHours = 2,
   }) => (_db.update(_db.supplements)..where((t) => t.id.equals(id))).write(
     SupplementsCompanion(
       name: Value(name),
@@ -114,6 +125,9 @@ class RefillRepository {
       weekdaysMask: Value(weekdaysToMask(weekdays)),
       stock: Value(stock),
       warnAt: Value(warnAt),
+      timing: Value(timing),
+      apartFrom: Value(apartFrom),
+      apartHours: Value(apartHours),
     ),
   );
 
@@ -134,6 +148,9 @@ class RefillRepository {
     stock: r.stock,
     warnAt: r.warnAt,
     pillsPerDose: r.pillsPerDose,
+    timing: r.timing,
+    apartFrom: r.apartFrom,
+    apartHours: r.apartHours,
   );
 
   Future<void> addIntake({
@@ -187,6 +204,9 @@ class RefillRepository {
     required Set<int> weekdays,
     int? stock,
     int warnAt = 7,
+    SupplementTiming timing = SupplementTiming.any,
+    int? apartFrom,
+    int apartHours = 2,
   }) => _db
       .into(_db.supplements)
       .insert(
@@ -197,6 +217,9 @@ class RefillRepository {
           weekdaysMask: weekdaysToMask(weekdays),
           stock: Value(stock),
           warnAt: Value(warnAt),
+          timing: Value(timing),
+          apartFrom: Value(apartFrom),
+          apartHours: Value(apartHours),
         ),
       );
 
@@ -300,4 +323,57 @@ class RefillRepository {
       await addIntake(logicalDay: logicalDay, at: at, ml: 0, source: IntakeSource.bottle, bottleLevelAfter: 1.0);
     },
   );
+
+  /// Records today's water reminders after a replan: any still-scheduled
+  /// reminder whose time has passed fired, so it is kept as shown; the rest
+  /// are replaced by [scheduled].
+  Future<void> recordScheduledReminders(List<(DateTime logicalDay, DateTime at)> scheduled, DateTime now) =>
+      _db.transaction(() async {
+        final key = dayKey(now);
+        await markFiredReminders(now);
+        await (_db.delete(
+          _db.reminderEvents,
+        )..where((t) => t.shown.equals(false) | t.dayKey.isSmallerThanValue(key - 100))).go();
+        await _db.batch(
+          (b) => b.insertAll(_db.reminderEvents, [
+            for (final (day, at) in scheduled)
+              if (at.isAfter(now)) ReminderEventsCompanion.insert(dayKey: dayKey(day), at: at),
+          ]),
+        );
+      });
+
+  /// Scheduled water reminders whose time has passed fired: mark them shown.
+  Future<void> markFiredReminders(DateTime now) =>
+      (_db.update(_db.reminderEvents)..where((t) => t.shown.equals(false) & t.at.isSmallerOrEqualValue(now))).write(
+        const ReminderEventsCompanion(shown: Value(true)),
+      );
+
+  /// Water reminders that fired on [logicalDay] (as of the last replan).
+  Future<int> shownReminders(DateTime logicalDay) async {
+    final rows = await (_db.select(
+      _db.reminderEvents,
+    )..where((t) => t.dayKey.equals(dayKey(logicalDay)) & t.shown.equals(true))).get();
+    return rows.length;
+  }
+
+  Future<int> healthSyncedId() async =>
+      (await (_db.select(_db.settingsTable)..where((t) => t.id.equals(1))).getSingleOrNull())?.healthSyncedId ?? 0;
+
+  Future<void> setHealthSyncedId(int id) =>
+      _db.update(_db.settingsTable).write(SettingsTableCompanion(healthSyncedId: Value(id)));
+
+  /// Intake entries with ml > 0 and id above [afterId], oldest first.
+  Future<List<(int id, DateTime at, int ml)>> intakeAfter(int afterId) async {
+    final rows =
+        await (_db.select(_db.intakeEntries)
+              ..where((t) => t.id.isBiggerThanValue(afterId) & t.ml.isBiggerThanValue(0))
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get();
+    return [for (final r in rows) (r.id, r.at, r.ml)];
+  }
+
+  Future<int> maxIntakeId() async {
+    final max = _db.intakeEntries.id.max();
+    return await (_db.selectOnly(_db.intakeEntries)..addColumns([max])).map((r) => r.read(max)).getSingle() ?? 0;
+  }
 }

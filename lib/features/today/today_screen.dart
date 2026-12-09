@@ -69,6 +69,20 @@ class _TodayView extends StatelessWidget {
                 ),
         ),
         TodayHeader(snap: snap),
+        if (snap.skippedToday > 0 && snap.settings.remindersEnabled)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+            child: Row(
+              children: [
+                Icon(Icons.notifications_paused_outlined, size: 16, color: c.accent),
+                const SizedBox(width: 6),
+                Text(
+                  '${snap.skippedToday} ${snap.skippedToday == 1 ? 'reminder' : 'reminders'} skipped today',
+                  style: TextStyle(color: c.muted, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 16),
         Card(
           child: Padding(
@@ -365,6 +379,14 @@ class _TimelineRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Icon(Icons.check, size: 18, color: c.muted),
+            ),
+          if (item.silent && !done)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Tooltip(
+                message: 'No reminder: you are ahead, or past the daily limit',
+                child: Icon(Icons.notifications_off_outlined, size: 16, color: c.muted),
+              ),
             ),
           if (isNext)
             Padding(

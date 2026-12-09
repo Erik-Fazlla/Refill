@@ -143,9 +143,11 @@ List<ReminderSpec> buildReminders({
   required List<Plan> upcoming,
   required RefillSettings settings,
   required Map<int, SupplementSpec> supplements,
+  Set<int>? todayNotify,
+  List<Set<int>>? upcomingNotify,
 }) => [
-  if (today != null) ..._forDay(today, 0, settings, supplements),
-  for (var i = 0; i < upcoming.length; i++) ..._forDay(upcoming[i], i + 1, settings, supplements),
+  if (today != null) ..._forDay(today, 0, settings, supplements, todayNotify),
+  for (var i = 0; i < upcoming.length; i++) ..._forDay(upcoming[i], i + 1, settings, supplements, upcomingNotify?[i]),
 ];
 
 /// Snoozed copies live above this id so a replan never cancels them.
@@ -162,7 +164,21 @@ int? nudgeIdFor(int id) {
   return null;
 }
 
-List<ReminderSpec> _forDay(Plan plan, int slot, RefillSettings settings, Map<int, SupplementSpec> supplements) {
+/// [notify] lists the checkpoints that get a notification (null: all). A
+/// supplement merged into a silent checkpoint fires alone at its own time.
+List<ReminderSpec> _forDay(
+  Plan plan,
+  int slot,
+  RefillSettings settings,
+  Map<int, SupplementSpec> supplements,
+  Set<int>? notify,
+) {
+  bool notifies(int i) => notify == null || notify.contains(i);
+  final window = DayWindow(
+    logicalDay: plan.logicalDay,
+    wakeMinute: settings.wakeMinute,
+    sleepMinute: settings.sleepMinute,
+  );
   final base = slot * 1000;
   final key = dayKey(plan.logicalDay);
   final out = <ReminderSpec>[];
@@ -171,7 +187,7 @@ List<ReminderSpec> _forDay(Plan plan, int slot, RefillSettings settings, Map<int
   for (final r in plan.supplements) {
     final sup = supplements[r.supplementId];
     final index = r.mergedCheckpointIndex;
-    if (sup != null && index != null) (merged[index] ??= []).add(sup);
+    if (sup != null && index != null && notifies(index)) (merged[index] ??= []).add(sup);
   }
 
   void addWithNudge(int id, int nudgeId, DateTime at, ReminderPayload payload) {
@@ -191,6 +207,7 @@ List<ReminderSpec> _forDay(Plan plan, int slot, RefillSettings settings, Map<int
   }
 
   for (var i = 0; i < plan.checkpoints.length; i++) {
+    if (!notifies(i)) continue;
     final c = plan.checkpoints[i];
     final pills = merged[i] ?? const <SupplementSpec>[];
     final title = pills.isEmpty ? checkpointTitle(c) : '${checkpointTitle(c)} + ${pills.map((p) => p.name).join(', ')}';
@@ -213,18 +230,20 @@ List<ReminderSpec> _forDay(Plan plan, int slot, RefillSettings settings, Map<int
 
   var j = 0;
   for (final r in plan.supplements) {
-    if (r.mergedCheckpointIndex != null) continue;
+    final index = r.mergedCheckpointIndex;
+    if (index != null && notifies(index)) continue;
     final sup = supplements[r.supplementId];
     if (sup == null) continue;
+    final at = index == null ? r.at : supplementFireTime(sup, window);
     addWithNudge(
       base + 600 + j,
       base + 700 + j,
-      r.at,
+      at,
       ReminderPayload(
         kind: NotificationKind.supplement,
         dayKey: key,
         ref: sup.id,
-        scheduledAt: r.at,
+        scheduledAt: at,
         supplementIds: [sup.id],
         snoozeMinutes: settings.snoozeMinutes,
         title: '${sup.name} · ${sup.dose}',

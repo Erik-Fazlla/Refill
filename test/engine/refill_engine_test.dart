@@ -328,4 +328,30 @@ void main() {
       expect(await repo.bottles(), hasLength(1));
     });
   });
+
+  test('fired reminders are counted; the budget and skipped count use them', () async {
+    await repo.saveSettings(base.copyWith(reminderBudget: 3));
+    await engine.replan(); // 07:00: 5 checkpoints, budget 3 → 3 water reminders today
+    expect(scheduler.lastIds.where((id) => id >= 100 && id < 200), hasLength(3));
+
+    now = t(16, 0); // the 10:13-ish and 12:56-ish ones have fired by now
+    final snap = (await engine.snapshot())!;
+    final fired = await repo.shownReminders(day);
+    expect(fired, greaterThan(0));
+    // A fixed schedule would have sent 3 by 16:00.
+    expect(snap.skippedToday, 3 - fired);
+    // Fewer than 3 left for today.
+    expect(snap.notifying.length, lessThanOrEqualTo(3 - fired));
+  });
+
+  test('quiet mode drops reminders the user is ahead of', () async {
+    await repo.saveSettings(base.copyWith(onlyWhenBehind: true));
+    now = t(10, 0);
+    await repo.addIntake(logicalDay: day, at: t(9, 0), ml: 1125, source: IntakeSource.quick);
+    final snap = (await engine.snapshot())!;
+    expect(snap.plan.checkpoints, hasLength(2));
+    expect(snap.notifying, {1});
+    await engine.replan();
+    expect(scheduler.lastIds.where((id) => id >= 100 && id < 200), [101]);
+  });
 }
