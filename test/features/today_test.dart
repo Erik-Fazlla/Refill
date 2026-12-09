@@ -75,4 +75,12 @@ void main() {
     expect(find.widgetWithText(TextButton, 'Work'), findsOneWidget);
     expect((await tester.runAsync(h.repo.loadSettings))!.bottleMl, 500);
   });
+
+  test('next pill stays inside the bottle card at every level', () {
+    for (final level in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+      final top = pillTop(level, 250);
+      expect(top, greaterThanOrEqualTo(96));
+      expect(top + pillHeight, lessThanOrEqualTo(250));
+    }
+  });
 }

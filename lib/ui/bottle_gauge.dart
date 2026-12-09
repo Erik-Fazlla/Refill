@@ -123,7 +123,8 @@ class _BottlePainter extends CustomPainter {
 
     final t = target;
     if (t != null) {
-      final y = BottleGauge.lineY(t, size.height);
+      // Keep the line inside the glass at both ends.
+      final y = BottleGauge.lineY(t, size.height).clamp(BottleGauge.capHeight + 8, size.height - 8);
       final dash = Paint()
         ..color = dark ? Colors.white.withValues(alpha: 0.9) : colors.onChip
         ..strokeWidth = 2

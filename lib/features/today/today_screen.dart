@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -136,7 +134,7 @@ class _TodayView extends StatelessWidget {
                         ),
                         if (next != null)
                           Positioned(
-                            top: math.max(96, BottleGauge.lineY(next.targetLevel, _bottleHeight) - 22),
+                            top: pillTop(next.targetLevel, _bottleHeight),
                             left: 0,
                             right: 0,
                             child: _NextPill(at: hhmm(next.at), title: checkpointTitle(next)),
@@ -224,6 +222,14 @@ class _TodayView extends StatelessWidget {
   }
 }
 
+/// Height reserved for the next-checkpoint pill beside the bottle.
+const pillHeight = 64.0;
+
+/// Where the pill sits: centred on its line, but below the level text and
+/// never past the bottom of the bottle card.
+double pillTop(double targetLevel, double bottleHeight) =>
+    (BottleGauge.lineY(targetLevel, bottleHeight) - pillHeight / 2).clamp(96.0, bottleHeight - pillHeight);
+
 /// The next checkpoint, pinned beside its line on the bottle.
 class _NextPill extends StatelessWidget {
   const _NextPill({required this.at, required this.title});
@@ -252,6 +258,8 @@ class _NextPill extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(color: c.ink, fontWeight: FontWeight.w500),
           ),
         ],
