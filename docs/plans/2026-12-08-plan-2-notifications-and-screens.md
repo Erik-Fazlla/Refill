@@ -3872,6 +3872,8 @@ Remaining before merge: Task 15 device check on the Xiaomi (Erik), Task 17 READM
 - Installed over USB after turning on Developer options → Install via USB and accepting the on-phone prompt (first attempts failed with `INSTALL_FAILED_USER_RESTRICTED`).
 - App starts with no crash in logcat; onboarding renders in dark mode with Inter.
 - Erik: the in-app logic works.
-- Not tested yet (past bedtime, no reminders due): checklist items 2–11 (checkpoints, buttons with the app closed, Later, nudge, supplements, day-end, reboot, battery saver, goal reached). **Resume 2026-12-09.**
+- Not tested that night (past bedtime): checklist items 2–11.
+
+**2026-12-09:** Erik reports the notifications work on the phone (checkpoints and their buttons). Task 15 gate passed on his word; per-item results were not itemised.
 
 `adb` is at `D:\SDKs\Android\platform-tools\adb.exe` (not on PATH).
