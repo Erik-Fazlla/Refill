@@ -4,6 +4,7 @@ import '../core/day_window.dart';
 import '../core/labels.dart';
 import '../core/models.dart';
 import '../core/planner.dart';
+import '../core/supplement_rules.dart';
 
 const nudgeDelay = Duration(minutes: 20);
 const goalReachedId = 950;
@@ -247,7 +248,11 @@ List<ReminderSpec> _forDay(
         supplementIds: [sup.id],
         snoozeMinutes: settings.snoozeMinutes,
         title: '${sup.name} · ${sup.dose}',
-        body: 'Time for your ${sup.name}',
+        body:
+            'Time for your ${sup.name}${switch (timingLabel(sup.timing)) {
+              null => '',
+              final t => ', $t',
+            }}',
       ),
     );
     j++;

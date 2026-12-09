@@ -1,3 +1,4 @@
+import '../../core/supplement_rules.dart';
 import '../../core/labels.dart';
 import '../../engine/refill_engine.dart';
 
@@ -33,7 +34,7 @@ List<TimelineItem> buildTimeline(TodaySnapshot snap) => [
   for (final sup in snap.supplements)
     TimelineItem(
       at: sup.at,
-      label: '${sup.spec.name} · ${sup.spec.dose}',
+      label: [sup.spec.name, if (sup.spec.dose.isNotEmpty) sup.spec.dose, ?timingLabel(sup.spec.timing)].join(' · '),
       state: sup.done ? TimelineState.done : TimelineState.upcoming,
       supplementId: sup.done ? null : sup.spec.id,
     ),
