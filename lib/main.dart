@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -12,6 +14,7 @@ import 'data/database_file.dart';
 import 'data/refill_repository.dart';
 import 'engine/action_runner.dart';
 import 'engine/refill_engine.dart';
+import 'health/health_sync.dart';
 import 'notify/local_reminder_scheduler.dart';
 import 'notify/platform_services.dart';
 import 'notify/reminder_specs.dart';
@@ -25,9 +28,19 @@ Future<void> main() async {
   final repo = RefillRepository(RefillDatabase(openRefillFile(dbPath)));
   final plugin = FlutterLocalNotificationsPlugin();
   final scheduler = LocalReminderScheduler(plugin, dbPath: dbPath);
+  final healthSync = HealthSync(repo: repo, sink: HealthConnectSink());
   final services = AppServices(
     repo: repo,
-    engine: RefillEngine(repo: repo, scheduler: scheduler, onReplanned: pushHomeWidget),
+    engine: RefillEngine(
+      repo: repo,
+      scheduler: scheduler,
+      // Every in-app write, app start and resume replan, so intake reaches
+      // Health Connect soon after it is logged (also from notifications).
+      onReplanned: (snap) async {
+        await pushHomeWidget(snap);
+        unawaited(healthSync.run().catchError((Object _) => 0));
+      },
+    ),
     platform: DevicePlatformServices(plugin),
   );
   await LocalReminderScheduler.initialize(plugin, onResponse: (r) => _onResponse(r, services, scheduler));

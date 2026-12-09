@@ -44,4 +44,11 @@ class FakePlatform implements PlatformServices {
   final images = <String, Uint8List>{};
   @override
   Future<void> shareImage(String fileName, Uint8List bytes) async => images[fileName] = bytes;
+
+  bool? healthResult = true;
+  @override
+  Future<bool?> enableHealth() async {
+    calls.add('enableHealth');
+    return healthResult;
+  }
 }

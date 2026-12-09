@@ -376,4 +376,16 @@ class RefillRepository {
     final max = _db.intakeEntries.id.max();
     return await (_db.selectOnly(_db.intakeEntries)..addColumns([max])).map((r) => r.read(max)).getSingle() ?? 0;
   }
+
+  /// Highest intake id logged before [t]; turning Health Connect on starts
+  /// after it, so only today and later are sent.
+  Future<int> maxIntakeIdBefore(DateTime t) async {
+    final max = _db.intakeEntries.id.max();
+    return await (_db.selectOnly(_db.intakeEntries)
+              ..addColumns([max])
+              ..where(_db.intakeEntries.at.isSmallerThanValue(t)))
+            .map((r) => r.read(max))
+            .getSingle() ??
+        0;
+  }
 }

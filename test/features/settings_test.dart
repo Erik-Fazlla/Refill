@@ -148,4 +148,48 @@ void main() {
     await settle(tester);
     expect((await tester.runAsync(h.repo.loadSettings))!.bottleMl, 500);
   });
+
+  testWidgets('Health Connect: turning it on asks first and starts from today', (tester) async {
+    final h = AppHarness();
+    addTearDown(h.dispose);
+    await tester.runAsync(() async {
+      await h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380));
+      await h.repo.addIntake(
+        logicalDay: DateTime(2020, 1, 1),
+        at: DateTime(2020, 1, 1, 9),
+        ml: 250,
+        source: IntakeSource.quick,
+      );
+    });
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const Scaffold(body: SettingsScreen()),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('healthSync')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    h.platform.healthResult = false;
+    await tester.tap(find.byKey(const Key('healthSync')));
+    await settle(tester);
+    expect(find.text('Refill needs permission to add water in Health Connect.'), findsOneWidget);
+    expect((await tester.runAsync(h.repo.loadSettings))!.healthSync, isFalse);
+
+    h.platform.healthResult = true;
+    await tester.tap(find.byKey(const Key('healthSync')));
+    await settle(tester);
+    expect((await tester.runAsync(h.repo.loadSettings))!.healthSync, isTrue);
+    // The old entry is not sent.
+    expect(await tester.runAsync(h.repo.healthSyncedId), await tester.runAsync(h.repo.maxIntakeId));
+  });
 }

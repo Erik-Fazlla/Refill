@@ -172,6 +172,38 @@ class _SettingsView extends StatelessWidget {
         ),
         const SectionLabel('Reliability'),
         const TileGroup(children: [_ReliabilityTiles()]),
+        const SectionLabel('Health'),
+        TileGroup(
+          children: [
+            SwitchListTile(
+              key: const Key('healthSync'),
+              title: const Text('Save to Health Connect'),
+              subtitle: const Text('Adds what you drink to Health Connect, from today on'),
+              value: s.healthSync,
+              onChanged: (on) async {
+                if (!on) return save(s.copyWith(healthSync: false));
+                final messenger = ScaffoldMessenger.of(context);
+                final granted = await services.platform.enableHealth();
+                if (granted != true) {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        granted == null
+                            ? 'Health Connect is not available on this phone.'
+                            : 'Refill needs permission to add water in Health Connect.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                final day = logicalDayFor(DateTime.now(), s.wakeMinute);
+                final dayStart = day.add(Duration(minutes: s.wakeMinute));
+                await services.repo.setHealthSyncedId(await services.repo.maxIntakeIdBefore(dayStart));
+                await save(s.copyWith(healthSync: true));
+              },
+            ),
+          ],
+        ),
         const SectionLabel('Backup'),
         const TileGroup(children: [BackupTiles()]),
       ],

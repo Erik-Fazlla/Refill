@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:health/health.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -31,6 +32,10 @@ abstract interface class PlatformServices {
 
   /// Save [bytes] as [fileName] in the temp folder and share it (printable marks).
   Future<void> shareImage(String fileName, Uint8List bytes);
+
+  /// Asks for permission to write water to Health Connect. Null when Health
+  /// Connect is not on this phone; otherwise whether it was granted.
+  Future<bool?> enableHealth();
 }
 
 class DevicePlatformServices implements PlatformServices {
@@ -102,5 +107,18 @@ class DevicePlatformServices implements PlatformServices {
         subject: 'Refill time marks',
       ),
     );
+  }
+
+  @override
+  Future<bool?> enableHealth() async {
+    final health = Health();
+    await health.configure();
+    final status = await health.getHealthConnectSdkStatus();
+    if (status == HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
+      await health.installHealthConnect();
+      return false;
+    }
+    if (status != HealthConnectSdkStatus.sdkAvailable) return null;
+    return health.requestAuthorization([HealthDataType.WATER], permissions: [HealthDataAccess.WRITE]);
   }
 }
