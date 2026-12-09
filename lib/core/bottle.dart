@@ -7,11 +7,7 @@ class BottleUpdate {
   final double levelAfter;
 }
 
-BottleUpdate applyBottleAnswer({
-  required double level,
-  required BottleAnswer answer,
-  required int bottleMl,
-}) {
+BottleUpdate applyBottleAnswer({required double level, required BottleAnswer answer, required int bottleMl}) {
   switch (answer) {
     case BottleAnswer.empty:
       return BottleUpdate((level * bottleMl).round(), 1.0);
@@ -23,22 +19,14 @@ BottleUpdate applyBottleAnswer({
   }
 }
 
-BottleUpdate applyDayEndLevel({
-  required double level,
-  required double reportedLevel,
-  required int bottleMl,
-}) {
+BottleUpdate applyDayEndLevel({required double level, required double reportedLevel, required int bottleMl}) {
   final drunk = ((level - reportedLevel) * bottleMl).round();
   return BottleUpdate(drunk > 0 ? drunk : 0, reportedLevel);
 }
 
 /// Level the bottle shows after drinking [drinkMl] from [level], refilling to
 /// full whenever it runs out. Exactly empty returns 0.
-double levelAfterDrinking({
-  required double level,
-  required int drinkMl,
-  required int bottleMl,
-}) {
+double levelAfterDrinking({required double level, required int drinkMl, required int bottleMl}) {
   var remaining = level * bottleMl - drinkMl;
   if (remaining.abs() < 1e-6) return 0;
   while (remaining < 0) {

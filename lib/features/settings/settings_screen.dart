@@ -15,10 +15,10 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Loader<(RefillSettings?, List<Bottle>)>(
-        load: (s) async => (await s.repo.loadSettings(), await s.repo.bottles()),
-        builder: (context, data) =>
-            data.$1 == null ? const SizedBox.shrink() : _SettingsView(settings: data.$1!, bottles: data.$2),
-      );
+    load: (s) async => (await s.repo.loadSettings(), await s.repo.bottles()),
+    builder: (context, data) =>
+        data.$1 == null ? const SizedBox.shrink() : _SettingsView(settings: data.$1!, bottles: data.$2),
+  );
 }
 
 class _SettingsView extends StatelessWidget {
@@ -38,94 +38,116 @@ class _SettingsView extends StatelessWidget {
       services.changed();
     }
 
-    Widget header(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-          child: Text(text, style: TextStyle(color: context.colors.muted, fontSize: 13)),
-        );
-
     final now = DateTime.now();
     final paused = s.quietUntil != null && now.isBefore(s.quietUntil!);
 
-    return ListView(children: [
-      header('Water'),
-      ListTile(
-        title: const Text('Daily goal'),
-        trailing: Text('${s.goalMl} ml'),
-        onTap: () async {
-          final v = await askNumber(context, title: 'Daily goal', suffix: 'ml', initial: s.goalMl, min: 500, max: 6000);
-          if (v != null) await save(s.copyWith(goalMl: v));
-        },
-      ),
-      ListTile(
-        title: const Text('Wake up'),
-        trailing: Text(minuteLabel(s.wakeMinute)),
-        onTap: () async {
-          final m = await pickMinuteOfDay(context, s.wakeMinute);
-          if (m != null) await save(s.copyWith(wakeMinute: m));
-        },
-      ),
-      ListTile(
-        title: const Text('Bedtime'),
-        trailing: Text(minuteLabel(s.sleepMinute)),
-        onTap: () async {
-          final m = await pickMinuteOfDay(context, s.sleepMinute);
-          if (m != null) await save(s.copyWith(sleepMinute: m));
-        },
-      ),
-      header('Schedule'),
-      SwitchListTile(
-        title: const Text('Reminders'),
-        value: s.remindersEnabled,
-        onChanged: (on) => save(s.copyWith(remindersEnabled: on)),
-      ),
-      ListTile(
-        title: const Text('Later snoozes for'),
-        trailing: SegmentedButton<int>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 15, label: Text('15')),
-            ButtonSegment(value: 30, label: Text('30')),
-            ButtonSegment(value: 60, label: Text('60')),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      children: [
+        const SectionLabel('Water'),
+        TileGroup(
+          children: [
+            ListTile(
+              title: const Text('Daily goal'),
+              trailing: Text('${s.goalMl} ml'),
+              onTap: () async {
+                final v = await askNumber(
+                  context,
+                  title: 'Daily goal',
+                  suffix: 'ml',
+                  initial: s.goalMl,
+                  min: 500,
+                  max: 6000,
+                );
+                if (v != null) await save(s.copyWith(goalMl: v));
+              },
+            ),
+            ListTile(
+              title: const Text('Wake up'),
+              trailing: Text(minuteLabel(s.wakeMinute)),
+              onTap: () async {
+                final m = await pickMinuteOfDay(context, s.wakeMinute);
+                if (m != null) await save(s.copyWith(wakeMinute: m));
+              },
+            ),
+            ListTile(
+              title: const Text('Bedtime'),
+              trailing: Text(minuteLabel(s.sleepMinute)),
+              onTap: () async {
+                final m = await pickMinuteOfDay(context, s.sleepMinute);
+                if (m != null) await save(s.copyWith(sleepMinute: m));
+              },
+            ),
           ],
-          selected: {s.snoozeMinutes},
-          onSelectionChanged: (v) => save(s.copyWith(snoozeMinutes: v.first)),
         ),
-      ),
-      ListTile(
-        title: Text(paused ? 'Paused until ${hhmm(s.quietUntil!)} tomorrow' : 'Pause for today'),
-        trailing: paused ? const Text('Resume') : null,
-        onTap: () {
-          if (paused) {
-            save(s.copyWith(clearQuiet: true));
-            return;
-          }
-          final today = logicalDayFor(now, s.wakeMinute);
-          final tomorrow = DateTime(today.year, today.month, today.day + 1);
-          save(s.copyWith(
-            quietUntil: DayWindow(logicalDay: tomorrow, wakeMinute: s.wakeMinute, sleepMinute: s.sleepMinute)
-                .reminderStart,
-          ));
-        },
-      ),
-      header('Bottles'),
-      for (final b in bottles)
-        ListTile(
-          leading: Icon(b.active ? Icons.water_drop : Icons.water_drop_outlined, color: context.colors.waterLine),
-          title: Text(b.name),
-          subtitle: b.active ? const Text('In use') : null,
-          trailing: Text('${b.ml} ml'),
-          onTap: () => editBottle(context, b, canDelete: !b.active && bottles.length > 1),
+        const SectionLabel('Schedule'),
+        TileGroup(
+          children: [
+            SwitchListTile(
+              title: const Text('Reminders'),
+              value: s.remindersEnabled,
+              onChanged: (on) => save(s.copyWith(remindersEnabled: on)),
+            ),
+            ListTile(
+              title: const Text('Later snoozes for'),
+              trailing: SegmentedButton<int>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 15, label: Text('15')),
+                  ButtonSegment(value: 30, label: Text('30')),
+                  ButtonSegment(value: 60, label: Text('60')),
+                ],
+                selected: {s.snoozeMinutes},
+                onSelectionChanged: (v) => save(s.copyWith(snoozeMinutes: v.first)),
+              ),
+            ),
+            ListTile(
+              title: Text(paused ? 'Paused until ${hhmm(s.quietUntil!)} tomorrow' : 'Pause for today'),
+              trailing: paused ? const Text('Resume') : null,
+              onTap: () {
+                if (paused) {
+                  save(s.copyWith(clearQuiet: true));
+                  return;
+                }
+                final today = logicalDayFor(now, s.wakeMinute);
+                final tomorrow = DateTime(today.year, today.month, today.day + 1);
+                save(
+                  s.copyWith(
+                    quietUntil: DayWindow(
+                      logicalDay: tomorrow,
+                      wakeMinute: s.wakeMinute,
+                      sleepMinute: s.sleepMinute,
+                    ).reminderStart,
+                  ),
+                );
+              },
+            ),
+          ],
         ),
-      ListTile(
-        leading: const Icon(Icons.add),
-        title: const Text('Add bottle'),
-        onTap: () => editBottle(context, null, canDelete: false),
-      ),
-      header('Reliability'),
-      const _ReliabilityTiles(),
-      header('Backup'),
-      const BackupTiles(),
-    ]);
+        const SectionLabel('Bottles'),
+        TileGroup(
+          children: [
+            for (final b in bottles)
+              ListTile(
+                leading: Icon(b.active ? Icons.water_drop : Icons.water_drop_outlined, color: context.colors.waterLine),
+                title: Text(b.name),
+                subtitle: b.active ? const Text('In use') : null,
+                trailing: Text('${b.ml} ml'),
+                onTap: () => editBottle(context, b, canDelete: !b.active && bottles.length > 1),
+              ),
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Add bottle'),
+              onTap: () => editBottle(context, null, canDelete: false),
+            ),
+          ],
+        ),
+        const SectionLabel('Reliability'),
+        const TileGroup(children: [_ReliabilityTiles()]),
+        const SectionLabel('Backup'),
+        const TileGroup(children: [BackupTiles()]),
+      ],
+    );
   }
 }
 
@@ -158,25 +180,27 @@ class _ReliabilityTilesState extends State<_ReliabilityTiles> {
       future: _status,
       builder: (context, snap) {
         final (notifications, exact, xiaomi) = snap.data ?? (true, true, false);
-        return Column(children: [
-          ListTile(
-            title: const Text('Notifications'),
-            subtitle: Text(notifications ? 'Allowed' : 'Off: Refill cannot remind you'),
-            trailing: notifications ? null : const Text('Allow'),
-            onTap: notifications ? null : () => p.requestNotifications().then((_) => refresh()),
-          ),
-          ListTile(
-            title: const Text('Exact timing'),
-            subtitle: Text(exact ? 'Allowed' : 'Off: reminders may be a few minutes late'),
-            trailing: exact ? null : const Text('Allow'),
-            onTap: exact ? null : () => p.requestExact().then((_) => refresh()),
-          ),
-          if (xiaomi) ...[
-            ListTile(title: const Text('Turn on autostart'), onTap: p.openAutostart),
-            ListTile(title: const Text('No battery restrictions'), onTap: p.openBatterySettings),
+        return Column(
+          children: [
+            ListTile(
+              title: const Text('Notifications'),
+              subtitle: Text(notifications ? 'Allowed' : 'Off: Refill cannot remind you'),
+              trailing: notifications ? null : const Text('Allow'),
+              onTap: notifications ? null : () => p.requestNotifications().then((_) => refresh()),
+            ),
+            ListTile(
+              title: const Text('Exact timing'),
+              subtitle: Text(exact ? 'Allowed' : 'Off: reminders may be a few minutes late'),
+              trailing: exact ? null : const Text('Allow'),
+              onTap: exact ? null : () => p.requestExact().then((_) => refresh()),
+            ),
+            if (xiaomi) ...[
+              ListTile(title: const Text('Turn on autostart'), onTap: p.openAutostart),
+              ListTile(title: const Text('No battery restrictions'), onTap: p.openBatterySettings),
+            ],
+            ListTile(title: const Text('Send test notification'), onTap: p.sendTestNotification),
           ],
-          ListTile(title: const Text('Send test notification'), onTap: p.sendTestNotification),
-        ]);
+        );
       },
     );
   }

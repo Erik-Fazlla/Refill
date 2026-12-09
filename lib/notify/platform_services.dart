@@ -69,11 +69,11 @@ class DevicePlatformServices implements PlatformServices {
 
   @override
   Future<void> sendTestNotification() => _plugin.show(
-        testNotificationId,
-        'Refill test',
-        'Reminders work on this phone.',
-        LocalReminderScheduler.details(const []),
-      );
+    testNotificationId,
+    'Refill test',
+    'Reminders work on this phone.',
+    LocalReminderScheduler.details(const []),
+  );
 
   @override
   Future<void> shareBackup(String fileName, String content) async {

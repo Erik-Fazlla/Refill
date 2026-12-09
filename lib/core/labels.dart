@@ -1,7 +1,6 @@
 import 'planner.dart';
 
-String hhmm(DateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String hhmm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 String minuteLabel(int minuteOfDay) => hhmm(DateTime(2000, 1, 1, 0, minuteOfDay));
 

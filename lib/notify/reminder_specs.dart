@@ -31,11 +31,11 @@ enum ReminderAction {
 }
 
 List<ReminderAction> actionsFor(NotificationKind kind) => switch (kind) {
-      NotificationKind.checkpoint => const [ReminderAction.emptied, ReminderAction.half, ReminderAction.later],
-      NotificationKind.merged => const [ReminderAction.emptied, ReminderAction.half, ReminderAction.taken],
-      NotificationKind.supplement => const [ReminderAction.taken, ReminderAction.skip],
-      _ => const [],
-    };
+  NotificationKind.checkpoint => const [ReminderAction.emptied, ReminderAction.half, ReminderAction.later],
+  NotificationKind.merged => const [ReminderAction.emptied, ReminderAction.half, ReminderAction.taken],
+  NotificationKind.supplement => const [ReminderAction.taken, ReminderAction.skip],
+  _ => const [],
+};
 
 /// Everything a notification button needs to act without the app: which
 /// reminder it was, its logical day, and where the database lives.
@@ -67,33 +67,33 @@ class ReminderPayload {
   final String dbPath;
 
   ReminderPayload _copy({bool? isNudge, String? dbPath}) => ReminderPayload(
-        kind: kind,
-        dayKey: dayKey,
-        ref: ref,
-        scheduledAt: scheduledAt,
-        supplementIds: supplementIds,
-        isNudge: isNudge ?? this.isNudge,
-        snoozeMinutes: snoozeMinutes,
-        title: title,
-        body: body,
-        dbPath: dbPath ?? this.dbPath,
-      );
+    kind: kind,
+    dayKey: dayKey,
+    ref: ref,
+    scheduledAt: scheduledAt,
+    supplementIds: supplementIds,
+    isNudge: isNudge ?? this.isNudge,
+    snoozeMinutes: snoozeMinutes,
+    title: title,
+    body: body,
+    dbPath: dbPath ?? this.dbPath,
+  );
 
   ReminderPayload asNudge() => _copy(isNudge: true);
   ReminderPayload withDbPath(String path) => _copy(dbPath: path);
 
   String encode() => jsonEncode({
-        'k': kind.name,
-        'd': dayKey,
-        'r': ref,
-        'at': scheduledAt.millisecondsSinceEpoch,
-        's': supplementIds,
-        'n': isNudge,
-        'z': snoozeMinutes,
-        't': title,
-        'b': body,
-        'db': dbPath,
-      });
+    'k': kind.name,
+    'd': dayKey,
+    'r': ref,
+    'at': scheduledAt.millisecondsSinceEpoch,
+    's': supplementIds,
+    'n': isNudge,
+    'z': snoozeMinutes,
+    't': title,
+    'b': body,
+    'db': dbPath,
+  });
 
   static ReminderPayload? tryDecode(String? raw) {
     if (raw == null) return null;
@@ -143,11 +143,10 @@ List<ReminderSpec> buildReminders({
   required List<Plan> upcoming,
   required RefillSettings settings,
   required Map<int, SupplementSpec> supplements,
-}) =>
-    [
-      if (today != null) ..._forDay(today, 0, settings, supplements),
-      for (var i = 0; i < upcoming.length; i++) ..._forDay(upcoming[i], i + 1, settings, supplements),
-    ];
+}) => [
+  if (today != null) ..._forDay(today, 0, settings, supplements),
+  for (var i = 0; i < upcoming.length; i++) ..._forDay(upcoming[i], i + 1, settings, supplements),
+];
 
 /// Snoozed copies live above this id so a replan never cancels them.
 const snoozeIdBase = 5000;
@@ -163,12 +162,7 @@ int? nudgeIdFor(int id) {
   return null;
 }
 
-List<ReminderSpec> _forDay(
-  Plan plan,
-  int slot,
-  RefillSettings settings,
-  Map<int, SupplementSpec> supplements,
-) {
+List<ReminderSpec> _forDay(Plan plan, int slot, RefillSettings settings, Map<int, SupplementSpec> supplements) {
   final base = slot * 1000;
   final key = dayKey(plan.logicalDay);
   final out = <ReminderSpec>[];
@@ -184,21 +178,22 @@ List<ReminderSpec> _forDay(
     final actions = actionsFor(payload.kind);
     out
       ..add(ReminderSpec(id: id, at: at, title: payload.title, body: payload.body, payload: payload, actions: actions))
-      ..add(ReminderSpec(
+      ..add(
+        ReminderSpec(
           id: nudgeId,
           at: at.add(nudgeDelay),
           title: payload.title,
           body: payload.body,
           payload: payload.asNudge(),
-          actions: actions));
+          actions: actions,
+        ),
+      );
   }
 
   for (var i = 0; i < plan.checkpoints.length; i++) {
     final c = plan.checkpoints[i];
     final pills = merged[i] ?? const <SupplementSpec>[];
-    final title = pills.isEmpty
-        ? checkpointTitle(c)
-        : '${checkpointTitle(c)} + ${pills.map((p) => p.name).join(', ')}';
+    final title = pills.isEmpty ? checkpointTitle(c) : '${checkpointTitle(c)} + ${pills.map((p) => p.name).join(', ')}';
     addWithNudge(
       base + 100 + i,
       base + 400 + i,
@@ -243,15 +238,23 @@ List<ReminderSpec> _forDay(
   if (end != null) {
     const title = 'How full is your bottle?';
     const body = "Tap to log what's left before bed";
-    out.add(ReminderSpec(
-      id: base + 900,
-      at: end,
-      title: title,
-      body: body,
-      payload: ReminderPayload(
-          kind: NotificationKind.dayEnd, dayKey: key, ref: 0, scheduledAt: end, title: title, body: body),
-      actions: const [],
-    ));
+    out.add(
+      ReminderSpec(
+        id: base + 900,
+        at: end,
+        title: title,
+        body: body,
+        payload: ReminderPayload(
+          kind: NotificationKind.dayEnd,
+          dayKey: key,
+          ref: 0,
+          scheduledAt: end,
+          title: title,
+          body: body,
+        ),
+        actions: const [],
+      ),
+    );
   }
   return out;
 }

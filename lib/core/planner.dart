@@ -39,11 +39,7 @@ class Checkpoint {
 }
 
 class SupplementReminder {
-  const SupplementReminder({
-    required this.supplementId,
-    required this.at,
-    this.mergedCheckpointIndex,
-  });
+  const SupplementReminder({required this.supplementId, required this.at, this.mergedCheckpointIndex});
 
   final int supplementId;
   final DateTime at;
@@ -72,28 +68,18 @@ class Plan {
 
 Plan buildPlan(PlanInput input) {
   final s = input.settings;
-  final window = DayWindow(
-    logicalDay: input.logicalDay,
-    wakeMinute: s.wakeMinute,
-    sleepMinute: s.sleepMinute,
-  );
+  final window = DayWindow(logicalDay: input.logicalDay, wakeMinute: s.wakeMinute, sleepMinute: s.sleepMinute);
   final remaining = s.goalMl - input.consumedMl;
   final goalReached = remaining <= 0;
 
-  final checkpoints = goalReached
-      ? <Checkpoint>[]
-      : _checkpoints(input, window, remaining);
-  final projected = checkpoints.isEmpty
-      ? input.consumedMl
-      : checkpoints.last.targetTotalMl;
+  final checkpoints = goalReached ? <Checkpoint>[] : _checkpoints(input, window, remaining);
+  final projected = checkpoints.isEmpty ? input.consumedMl : checkpoints.last.targetTotalMl;
 
   return Plan(
     logicalDay: input.logicalDay,
     checkpoints: checkpoints,
     supplements: _supplements(input, window, checkpoints),
-    dayEndCheckAt: !goalReached && window.dayEndCheck.isAfter(input.now)
-        ? window.dayEndCheck
-        : null,
+    dayEndCheckAt: !goalReached && window.dayEndCheck.isAfter(input.now) ? window.dayEndCheck : null,
     projectedTotalMl: math.max(projected, input.consumedMl),
     goalReached: goalReached,
   );
@@ -139,26 +125,18 @@ Checkpoint _checkpoint({
   return Checkpoint(
     at: from.add(Duration(minutes: (minutesLeft * exactDrink / reachable).round())),
     targetTotalMl: input.consumedMl + drink,
-    targetLevel: levelAfterDrinking(
-      level: input.bottleLevel,
-      drinkMl: drink,
-      bottleMl: input.settings.bottleMl,
-    ),
+    targetLevel: levelAfterDrinking(level: input.bottleLevel, drinkMl: drink, bottleMl: input.settings.bottleMl),
   );
 }
 
 /// When [sup] fires on [window]'s logical day: a time before wake time falls
 /// on the next calendar date.
-DateTime supplementFireTime(SupplementSpec sup, DayWindow window) => window.at(
-    sup.minuteOfDay < window.wakeMinute ? sup.minuteOfDay + 1440 : sup.minuteOfDay);
+DateTime supplementFireTime(SupplementSpec sup, DayWindow window) =>
+    window.at(sup.minuteOfDay < window.wakeMinute ? sup.minuteOfDay + 1440 : sup.minuteOfDay);
 
 const mergeWindowMinutes = 30;
 
-List<SupplementReminder> _supplements(
-  PlanInput input,
-  DayWindow window,
-  List<Checkpoint> checkpoints,
-) {
+List<SupplementReminder> _supplements(PlanInput input, DayWindow window, List<Checkpoint> checkpoints) {
   final reminders = <SupplementReminder>[];
   for (final sup in input.supplements) {
     if (input.doneSupplementIds.contains(sup.id)) continue;
@@ -175,11 +153,13 @@ List<SupplementReminder> _supplements(
         merged = i;
       }
     }
-    reminders.add(SupplementReminder(
-      supplementId: sup.id,
-      at: merged == null ? at : checkpoints[merged].at,
-      mergedCheckpointIndex: merged,
-    ));
+    reminders.add(
+      SupplementReminder(
+        supplementId: sup.id,
+        at: merged == null ? at : checkpoints[merged].at,
+        mergedCheckpointIndex: merged,
+      ),
+    );
   }
   return reminders;
 }

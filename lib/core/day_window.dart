@@ -7,8 +7,7 @@ DateTime logicalDayFor(DateTime at, int wakeMinute) {
 }
 
 /// Timezone-independent storage key for a logical day, e.g. 20261208.
-int dayKey(DateTime logicalDay) =>
-    logicalDay.year * 10000 + logicalDay.month * 100 + logicalDay.day;
+int dayKey(DateTime logicalDay) => logicalDay.year * 10000 + logicalDay.month * 100 + logicalDay.day;
 
 DateTime dayFromKey(int key) => DateTime(key ~/ 10000, key ~/ 100 % 100, key % 100);
 
@@ -23,8 +22,7 @@ class DayWindow {
   int get _sleep => sleepMinute <= wakeMinute ? sleepMinute + 1440 : sleepMinute;
 
   /// Local instant [minute] minutes after the logical day's midnight (may exceed 1440).
-  DateTime at(int minute) =>
-      DateTime(logicalDay.year, logicalDay.month, logicalDay.day, 0, minute);
+  DateTime at(int minute) => DateTime(logicalDay.year, logicalDay.month, logicalDay.day, 0, minute);
 
   DateTime get reminderStart => at(wakeMinute + 30);
   DateTime get reminderEnd => at(_sleep - 60);

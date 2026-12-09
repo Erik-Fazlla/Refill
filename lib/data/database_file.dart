@@ -8,8 +8,7 @@ import 'package:sqlite3/sqlite3.dart' show Database;
 
 /// Where the app keeps its database. The path also travels in notification
 /// payloads, so button handlers can open it without plugins.
-Future<String> defaultDbPath() async =>
-    p.join((await getApplicationSupportDirectory()).path, 'refill.sqlite');
+Future<String> defaultDbPath() async => p.join((await getApplicationSupportDirectory()).path, 'refill.sqlite');
 
 /// Opens the database file. WAL plus a busy timeout let the app and a
 /// notification-button isolate write to the same file safely.
@@ -20,7 +19,5 @@ QueryExecutor openRefillFile(String path, {bool background = true}) {
   }
 
   final file = File(path);
-  return background
-      ? NativeDatabase.createInBackground(file, setup: setup)
-      : NativeDatabase(file, setup: setup);
+  return background ? NativeDatabase.createInBackground(file, setup: setup) : NativeDatabase(file, setup: setup);
 }

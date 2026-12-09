@@ -12,24 +12,32 @@ Future<void> showDayEndSheet(BuildContext context, DateTime logicalDay) {
     context: context,
     builder: (sheet) => SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('How full is your bottle now?', style: Theme.of(sheet).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text('The bottle you are drinking from right now.', style: TextStyle(color: sheet.colors.muted)),
-          const SizedBox(height: 16),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final (label, level) in dayEndLevels)
-              ActionChip(
-                label: Text(label),
-                onPressed: () async {
-                  Navigator.pop(sheet);
-                  await services.engine.dayEndLevel(level, logicalDay: logicalDay);
-                  services.changed();
-                },
-              ),
-          ]),
-        ]),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('How full is your bottle now?', style: Theme.of(sheet).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text('The bottle you are drinking from right now.', style: TextStyle(color: sheet.colors.muted)),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, level) in dayEndLevels)
+                  ActionChip(
+                    label: Text(label),
+                    onPressed: () async {
+                      Navigator.pop(sheet);
+                      await services.engine.dayEndLevel(level, logicalDay: logicalDay);
+                      services.changed();
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );

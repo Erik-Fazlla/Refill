@@ -22,10 +22,13 @@ void main() {
     expect(find.textContaining('of 2000 ml', findRichText: true), findsOneWidget);
     expect(find.text('Notifications are off'), findsOneWidget); // FakePlatform starts denied
 
+    // The quick actions sit below the bottle card, off the test screen.
+    await tester.scrollUntilVisible(find.text('+ Glass 250'), 200);
     await tester.tap(find.text('+ Glass 250'));
     await settle(tester);
     await tester.tap(find.text('At ½'));
     await settle(tester);
+    await tester.scrollUntilVisible(find.textContaining('of 2000 ml', findRichText: true), -200);
 
     final day = logicalDayFor(DateTime.now(), 0);
     expect(await tester.runAsync(() => h.repo.consumedMl(day)), 625);

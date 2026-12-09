@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/models.dart';
 import '../features/history/history_screen.dart';
@@ -20,20 +21,22 @@ class RefillApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppScope(
-        services: services,
-        child: MaterialApp(
-          title: 'Refill',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
-          themeMode: ThemeMode.system,
-          home: Loader<RefillSettings?>(
-            load: (s) => s.repo.loadSettings(),
-            builder: (context, settings) =>
-                settings == null ? OnboardingScreen(onDone: services.changed) : const HomeShell(),
-          ),
-        ),
-      );
+    services: services,
+    child: MaterialApp(
+      title: 'Refill',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
+      builder: (context, child) =>
+          AnnotatedRegion<SystemUiOverlayStyle>(value: systemBarsFor(Theme.of(context).brightness), child: child!),
+      home: Loader<RefillSettings?>(
+        load: (s) => s.repo.loadSettings(),
+        builder: (context, settings) =>
+            settings == null ? OnboardingScreen(onDone: services.changed) : const HomeShell(),
+      ),
+    ),
+  );
 }
 
 class HomeShell extends StatefulWidget {
@@ -91,23 +94,21 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: IndexedStack(index: _tab, children: const [
-            TodayScreen(),
-            SupplementsScreen(),
-            HistoryScreen(),
-            SettingsScreen(),
-          ]),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.water_drop_outlined), label: 'Today'),
-            NavigationDestination(icon: Icon(Icons.medication_outlined), label: 'Supplements'),
-            NavigationDestination(icon: Icon(Icons.bar_chart_outlined), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
-          ],
-        ),
-      );
+    body: SafeArea(
+      child: IndexedStack(
+        index: _tab,
+        children: const [TodayScreen(), SupplementsScreen(), HistoryScreen(), SettingsScreen()],
+      ),
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: _tab,
+      onDestinationSelected: (i) => setState(() => _tab = i),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.water_drop_outlined), label: 'Today'),
+        NavigationDestination(icon: Icon(Icons.medication_outlined), label: 'Supplements'),
+        NavigationDestination(icon: Icon(Icons.bar_chart_outlined), label: 'History'),
+        NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
+      ],
+    ),
+  );
 }

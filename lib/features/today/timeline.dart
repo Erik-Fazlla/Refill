@@ -15,17 +15,17 @@ class TimelineItem {
 }
 
 List<TimelineItem> buildTimeline(TodaySnapshot snap) => [
-      for (var i = 0; i < snap.plan.checkpoints.length; i++)
-        TimelineItem(
-          at: snap.plan.checkpoints[i].at,
-          label: checkpointTitle(snap.plan.checkpoints[i]),
-          state: i == 0 ? TimelineState.next : TimelineState.upcoming,
-        ),
-      for (final sup in snap.supplements)
-        TimelineItem(
-          at: sup.at,
-          label: '${sup.spec.name} · ${sup.spec.dose}',
-          state: sup.done ? TimelineState.done : TimelineState.upcoming,
-          supplementId: sup.done ? null : sup.spec.id,
-        ),
-    ]..sort((a, b) => a.at.compareTo(b.at));
+  for (var i = 0; i < snap.plan.checkpoints.length; i++)
+    TimelineItem(
+      at: snap.plan.checkpoints[i].at,
+      label: checkpointTitle(snap.plan.checkpoints[i]),
+      state: i == 0 ? TimelineState.next : TimelineState.upcoming,
+    ),
+  for (final sup in snap.supplements)
+    TimelineItem(
+      at: sup.at,
+      label: '${sup.spec.name} · ${sup.spec.dose}',
+      state: sup.done ? TimelineState.done : TimelineState.upcoming,
+      supplementId: sup.done ? null : sup.spec.id,
+    ),
+]..sort((a, b) => a.at.compareTo(b.at));

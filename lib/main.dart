@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:home_widget/home_widget.dart';
 
@@ -18,6 +19,8 @@ import 'widget/home_widget_sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Draw behind the status and navigation bars; RefillApp colours them.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final dbPath = await defaultDbPath();
   final repo = RefillRepository(RefillDatabase(openRefillFile(dbPath)));
   final plugin = FlutterLocalNotificationsPlugin();
@@ -41,11 +44,7 @@ Future<void> main() async {
   services.changed();
 }
 
-Future<void> _onResponse(
-  NotificationResponse response,
-  AppServices services,
-  LocalReminderScheduler scheduler,
-) async {
+Future<void> _onResponse(NotificationResponse response, AppServices services, LocalReminderScheduler scheduler) async {
   final payload = ReminderPayload.tryDecode(response.payload);
   if (payload == null) return;
   final action = ReminderAction.fromId(response.actionId);

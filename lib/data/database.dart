@@ -27,6 +27,7 @@ class SettingsTable extends Table {
 @DataClassName('IntakeRow')
 class IntakeEntries extends Table {
   IntColumn get id => integer().autoIncrement()();
+
   /// [dayKey] of the logical day (yyyymmdd), stable across timezone changes.
   IntColumn get logicalDay => integer()();
   DateTimeColumn get at => dateTime()();
@@ -43,6 +44,7 @@ class Supplements extends Table {
   IntColumn get minuteOfDay => integer()();
   IntColumn get weekdaysMask => integer()();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
+
   /// Pills left; null means stock is not tracked (v2).
   IntColumn get stock => integer().nullable()();
   IntColumn get warnAt => integer().withDefault(const Constant(7))();
@@ -63,6 +65,7 @@ class Bottles extends Table {
 class SupplementLogs extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get supplementId => integer().references(Supplements, #id)();
+
   /// [dayKey] of the logical day (yyyymmdd), stable across timezone changes.
   IntColumn get logicalDay => integer()();
   TextColumn get status => textEnum<SupplementStatus>()();
@@ -88,18 +91,19 @@ class RefillDatabase extends _$RefillDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.addColumn(supplements, supplements.stock);
-            await m.addColumn(supplements, supplements.warnAt);
-            await m.addColumn(supplements, supplements.pillsPerDose);
-            await m.createTable(bottles);
-            final settings = await select(settingsTable).getSingleOrNull();
-            if (settings != null) {
-              await into(bottles).insert(BottlesCompanion.insert(
-                  name: 'My bottle', ml: settings.bottleMl, active: const Value(true)));
-            }
-          }
-        },
-      );
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(supplements, supplements.stock);
+        await m.addColumn(supplements, supplements.warnAt);
+        await m.addColumn(supplements, supplements.pillsPerDose);
+        await m.createTable(bottles);
+        final settings = await select(settingsTable).getSingleOrNull();
+        if (settings != null) {
+          await into(
+            bottles,
+          ).insert(BottlesCompanion.insert(name: 'My bottle', ml: settings.bottleMl, active: const Value(true)));
+        }
+      }
+    },
+  );
 }

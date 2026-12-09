@@ -29,16 +29,15 @@ class RefillSettings {
     bool? remindersEnabled,
     DateTime? quietUntil,
     bool clearQuiet = false,
-  }) =>
-      RefillSettings(
-        bottleMl: bottleMl ?? this.bottleMl,
-        goalMl: goalMl ?? this.goalMl,
-        wakeMinute: wakeMinute ?? this.wakeMinute,
-        sleepMinute: sleepMinute ?? this.sleepMinute,
-        snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
-        remindersEnabled: remindersEnabled ?? this.remindersEnabled,
-        quietUntil: clearQuiet ? null : (quietUntil ?? this.quietUntil),
-      );
+  }) => RefillSettings(
+    bottleMl: bottleMl ?? this.bottleMl,
+    goalMl: goalMl ?? this.goalMl,
+    wakeMinute: wakeMinute ?? this.wakeMinute,
+    sleepMinute: sleepMinute ?? this.sleepMinute,
+    snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
+    remindersEnabled: remindersEnabled ?? this.remindersEnabled,
+    quietUntil: clearQuiet ? null : (quietUntil ?? this.quietUntil),
+  );
 }
 
 enum IntakeSource { bottle, quick, dayEndFix }
@@ -76,13 +75,12 @@ class SupplementSpec {
 
 const everyDayMask = 127;
 
-int weekdaysToMask(Set<int> weekdays) =>
-    weekdays.fold(0, (mask, d) => mask | (1 << (d - 1)));
+int weekdaysToMask(Set<int> weekdays) => weekdays.fold(0, (mask, d) => mask | (1 << (d - 1)));
 
 Set<int> maskToWeekdays(int mask) => {
-      for (var d = 1; d <= 7; d++)
-        if (mask & (1 << (d - 1)) != 0) d,
-    };
+  for (var d = 1; d <= 7; d++)
+    if (mask & (1 << (d - 1)) != 0) d,
+};
 
 /// A named bottle the user drinks from. Exactly one is active; its size is
 /// mirrored in [RefillSettings.bottleMl] so the planner stays unchanged.

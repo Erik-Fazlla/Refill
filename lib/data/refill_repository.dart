@@ -13,8 +13,7 @@ class RefillRepository {
   BackupCodec get backup => BackupCodec(_db);
 
   Future<RefillSettings?> loadSettings() async {
-    final row = await (_db.select(_db.settingsTable)..where((t) => t.id.equals(1)))
-        .getSingleOrNull();
+    final row = await (_db.select(_db.settingsTable)..where((t) => t.id.equals(1))).getSingleOrNull();
     if (row == null) return null;
     return RefillSettings(
       bottleMl: row.bottleMl,
@@ -30,28 +29,33 @@ class RefillRepository {
   /// Saves settings and keeps the active bottle's size equal to
   /// [RefillSettings.bottleMl] (creating "My bottle" the first time).
   Future<void> saveSettings(RefillSettings s) => _db.transaction(() async {
-        await _saveSettingsRow(s);
-        final active = await (_db.select(_db.bottles)..where((t) => t.active.equals(true))).getSingleOrNull();
-        if (active == null) {
-          await _db.into(_db.bottles).insert(
-              BottlesCompanion.insert(name: 'My bottle', ml: s.bottleMl, active: const Value(true)));
-        } else if (active.ml != s.bottleMl) {
-          await (_db.update(_db.bottles)..where((t) => t.id.equals(active.id)))
-              .write(BottlesCompanion(ml: Value(s.bottleMl)));
-        }
-      });
+    await _saveSettingsRow(s);
+    final active = await (_db.select(_db.bottles)..where((t) => t.active.equals(true))).getSingleOrNull();
+    if (active == null) {
+      await _db
+          .into(_db.bottles)
+          .insert(BottlesCompanion.insert(name: 'My bottle', ml: s.bottleMl, active: const Value(true)));
+    } else if (active.ml != s.bottleMl) {
+      await (_db.update(
+        _db.bottles,
+      )..where((t) => t.id.equals(active.id))).write(BottlesCompanion(ml: Value(s.bottleMl)));
+    }
+  });
 
-  Future<void> _saveSettingsRow(RefillSettings s) =>
-      _db.into(_db.settingsTable).insertOnConflictUpdate(SettingsTableCompanion.insert(
-            id: const Value(1),
-            bottleMl: s.bottleMl,
-            goalMl: s.goalMl,
-            wakeMinute: s.wakeMinute,
-            sleepMinute: s.sleepMinute,
-            snoozeMinutes: Value(s.snoozeMinutes),
-            remindersEnabled: Value(s.remindersEnabled),
-            quietUntil: Value(s.quietUntil),
-          ));
+  Future<void> _saveSettingsRow(RefillSettings s) => _db
+      .into(_db.settingsTable)
+      .insertOnConflictUpdate(
+        SettingsTableCompanion.insert(
+          id: const Value(1),
+          bottleMl: s.bottleMl,
+          goalMl: s.goalMl,
+          wakeMinute: s.wakeMinute,
+          sleepMinute: s.sleepMinute,
+          snoozeMinutes: Value(s.snoozeMinutes),
+          remindersEnabled: Value(s.remindersEnabled),
+          quietUntil: Value(s.quietUntil),
+        ),
+      );
 
   /// Runs [action] atomically: everything it writes is rolled back if it throws.
   Future<T> transaction<T>(Future<T> Function() action) => _db.transaction(action);
@@ -64,25 +68,29 @@ class RefillRepository {
     required DateTime scheduledAt,
     required DateTime at,
   }) async {
-    final existing = await (_db.select(_db.notificationLogs)
-          ..where((t) =>
-              t.kind.equalsValue(kind) & t.refId.equals(refId) & t.scheduledAt.equals(scheduledAt)))
-        .getSingleOrNull();
+    final existing =
+        await (_db.select(_db.notificationLogs)
+              ..where((t) => t.kind.equalsValue(kind) & t.refId.equals(refId) & t.scheduledAt.equals(scheduledAt)))
+            .getSingleOrNull();
     if (existing != null) return false;
-    await _db.into(_db.notificationLogs).insert(NotificationLogsCompanion.insert(
-          kind: kind,
-          refId: Value(refId),
-          scheduledAt: scheduledAt,
-          answeredAt: Value(at),
-        ));
+    await _db
+        .into(_db.notificationLogs)
+        .insert(
+          NotificationLogsCompanion.insert(
+            kind: kind,
+            refId: Value(refId),
+            scheduledAt: scheduledAt,
+            answeredAt: Value(at),
+          ),
+        );
     return true;
   }
 
   /// Total ml per logical day (keyed by [dayKey]) from [from] to [to] inclusive.
   Future<Map<int, int>> dailyTotals(DateTime from, DateTime to) async {
-    final rows = await (_db.select(_db.intakeEntries)
-          ..where((t) => t.logicalDay.isBetweenValues(dayKey(from), dayKey(to))))
-        .get();
+    final rows = await (_db.select(
+      _db.intakeEntries,
+    )..where((t) => t.logicalDay.isBetweenValues(dayKey(from), dayKey(to)))).get();
     final totals = <int, int>{};
     for (final r in rows) {
       totals[r.logicalDay] = (totals[r.logicalDay] ?? 0) + r.ml;
@@ -98,15 +106,16 @@ class RefillRepository {
     required Set<int> weekdays,
     int? stock,
     int warnAt = 7,
-  }) =>
-      (_db.update(_db.supplements)..where((t) => t.id.equals(id))).write(SupplementsCompanion(
-        name: Value(name),
-        dose: Value(dose),
-        minuteOfDay: Value(minuteOfDay),
-        weekdaysMask: Value(weekdaysToMask(weekdays)),
-        stock: Value(stock),
-        warnAt: Value(warnAt),
-      ));
+  }) => (_db.update(_db.supplements)..where((t) => t.id.equals(id))).write(
+    SupplementsCompanion(
+      name: Value(name),
+      dose: Value(dose),
+      minuteOfDay: Value(minuteOfDay),
+      weekdaysMask: Value(weekdaysToMask(weekdays)),
+      stock: Value(stock),
+      warnAt: Value(warnAt),
+    ),
+  );
 
   Future<void> setStock(int id, int? stock) =>
       (_db.update(_db.supplements)..where((t) => t.id.equals(id))).write(SupplementsCompanion(stock: Value(stock)));
@@ -117,15 +126,15 @@ class RefillRepository {
   }
 
   SupplementSpec _spec(SupplementRow r) => SupplementSpec(
-        id: r.id,
-        name: r.name,
-        dose: r.dose,
-        minuteOfDay: r.minuteOfDay,
-        weekdays: maskToWeekdays(r.weekdaysMask),
-        stock: r.stock,
-        warnAt: r.warnAt,
-        pillsPerDose: r.pillsPerDose,
-      );
+    id: r.id,
+    name: r.name,
+    dose: r.dose,
+    minuteOfDay: r.minuteOfDay,
+    weekdays: maskToWeekdays(r.weekdaysMask),
+    stock: r.stock,
+    warnAt: r.warnAt,
+    pillsPerDose: r.pillsPerDose,
+  );
 
   Future<void> addIntake({
     required DateTime logicalDay,
@@ -133,38 +142,41 @@ class RefillRepository {
     required int ml,
     required IntakeSource source,
     double? bottleLevelAfter,
-  }) =>
-      _db.into(_db.intakeEntries).insert(IntakeEntriesCompanion.insert(
-            logicalDay: dayKey(logicalDay),
-            at: at,
-            ml: ml,
-            source: source,
-            bottleLevelAfter: Value(bottleLevelAfter),
-          ));
+  }) => _db
+      .into(_db.intakeEntries)
+      .insert(
+        IntakeEntriesCompanion.insert(
+          logicalDay: dayKey(logicalDay),
+          at: at,
+          ml: ml,
+          source: source,
+          bottleLevelAfter: Value(bottleLevelAfter),
+        ),
+      );
 
   Future<int> consumedMl(DateTime logicalDay) async {
-    final rows = await (_db.select(_db.intakeEntries)
-          ..where((t) => t.logicalDay.equals(dayKey(logicalDay))))
-        .get();
+    final rows = await (_db.select(_db.intakeEntries)..where((t) => t.logicalDay.equals(dayKey(logicalDay)))).get();
     return rows.fold<int>(0, (sum, r) => sum + r.ml);
   }
 
   /// When the bottle was last answered (notification or in-app) on [logicalDay].
   Future<DateTime?> lastBottleAnswerAt(DateTime logicalDay) async {
-    final row = await (_db.select(_db.intakeEntries)
-          ..where((t) => t.logicalDay.equals(dayKey(logicalDay)) & t.source.equalsValue(IntakeSource.bottle))
-          ..orderBy([(t) => OrderingTerm.desc(t.at)])
-          ..limit(1))
-        .getSingleOrNull();
+    final row =
+        await (_db.select(_db.intakeEntries)
+              ..where((t) => t.logicalDay.equals(dayKey(logicalDay)) & t.source.equalsValue(IntakeSource.bottle))
+              ..orderBy([(t) => OrderingTerm.desc(t.at)])
+              ..limit(1))
+            .getSingleOrNull();
     return row?.at;
   }
 
   Future<double> bottleLevel(DateTime logicalDay) async {
-    final row = await (_db.select(_db.intakeEntries)
-          ..where((t) => t.logicalDay.equals(dayKey(logicalDay)) & t.bottleLevelAfter.isNotNull())
-          ..orderBy([(t) => OrderingTerm.desc(t.at), (t) => OrderingTerm.desc(t.id)])
-          ..limit(1))
-        .getSingleOrNull();
+    final row =
+        await (_db.select(_db.intakeEntries)
+              ..where((t) => t.logicalDay.equals(dayKey(logicalDay)) & t.bottleLevelAfter.isNotNull())
+              ..orderBy([(t) => OrderingTerm.desc(t.at), (t) => OrderingTerm.desc(t.id)])
+              ..limit(1))
+            .getSingleOrNull();
     return row?.bottleLevelAfter ?? 1.0;
   }
 
@@ -175,25 +187,28 @@ class RefillRepository {
     required Set<int> weekdays,
     int? stock,
     int warnAt = 7,
-  }) =>
-      _db.into(_db.supplements).insert(SupplementsCompanion.insert(
-            name: name,
-            dose: dose,
-            minuteOfDay: minuteOfDay,
-            weekdaysMask: weekdaysToMask(weekdays),
-            stock: Value(stock),
-            warnAt: Value(warnAt),
-          ));
+  }) => _db
+      .into(_db.supplements)
+      .insert(
+        SupplementsCompanion.insert(
+          name: name,
+          dose: dose,
+          minuteOfDay: minuteOfDay,
+          weekdaysMask: weekdaysToMask(weekdays),
+          stock: Value(stock),
+          warnAt: Value(warnAt),
+        ),
+      );
 
   Future<void> setSupplementActive(int id, {required bool active}) =>
-      (_db.update(_db.supplements)..where((t) => t.id.equals(id)))
-          .write(SupplementsCompanion(active: Value(active)));
+      (_db.update(_db.supplements)..where((t) => t.id.equals(id))).write(SupplementsCompanion(active: Value(active)));
 
   Future<List<SupplementSpec>> activeSupplements() async {
-    final rows = await (_db.select(_db.supplements)
-          ..where((t) => t.active.equals(true))
-          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
-        .get();
+    final rows =
+        await (_db.select(_db.supplements)
+              ..where((t) => t.active.equals(true))
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get();
     return [for (final r in rows) _spec(r)];
   }
 
@@ -202,29 +217,31 @@ class RefillRepository {
     required DateTime logicalDay,
     required SupplementStatus status,
     required DateTime at,
-  }) =>
-      _db.into(_db.supplementLogs).insert(SupplementLogsCompanion.insert(
-            supplementId: supplementId,
-            logicalDay: dayKey(logicalDay),
-            status: status,
-            at: at,
-          ));
+  }) => _db
+      .into(_db.supplementLogs)
+      .insert(
+        SupplementLogsCompanion.insert(
+          supplementId: supplementId,
+          logicalDay: dayKey(logicalDay),
+          status: status,
+          at: at,
+        ),
+      );
 
   /// Supplements taken or skipped on [logicalDay]: both stop the reminder.
   Future<Set<int>> doneSupplementIds(DateTime logicalDay) async {
-    final rows = await (_db.select(_db.supplementLogs)
-          ..where((t) => t.logicalDay.equals(dayKey(logicalDay))))
-        .get();
+    final rows = await (_db.select(_db.supplementLogs)..where((t) => t.logicalDay.equals(dayKey(logicalDay)))).get();
     return {for (final r in rows) r.supplementId};
   }
 
   /// The latest status logged for [supplementId] on [logicalDay], if any.
   Future<SupplementStatus?> supplementStatus(int supplementId, DateTime logicalDay) async {
-    final row = await (_db.select(_db.supplementLogs)
-          ..where((t) => t.supplementId.equals(supplementId) & t.logicalDay.equals(dayKey(logicalDay)))
-          ..orderBy([(t) => OrderingTerm.desc(t.at), (t) => OrderingTerm.desc(t.id)])
-          ..limit(1))
-        .getSingleOrNull();
+    final row =
+        await (_db.select(_db.supplementLogs)
+              ..where((t) => t.supplementId.equals(supplementId) & t.logicalDay.equals(dayKey(logicalDay)))
+              ..orderBy([(t) => OrderingTerm.desc(t.at), (t) => OrderingTerm.desc(t.id)])
+              ..limit(1))
+            .getSingleOrNull();
     return row?.status;
   }
 
@@ -237,9 +254,9 @@ class RefillRepository {
   // ---- Bottles ----
 
   Future<List<Bottle>> bottles() async {
-    final rows = await (_db.select(_db.bottles)
-          ..orderBy([(t) => OrderingTerm.asc(t.sort), (t) => OrderingTerm.asc(t.id)]))
-        .get();
+    final rows = await (_db.select(
+      _db.bottles,
+    )..orderBy([(t) => OrderingTerm.asc(t.sort), (t) => OrderingTerm.asc(t.id)])).get();
     return [for (final r in rows) Bottle(id: r.id, name: r.name, ml: r.ml, active: r.active)];
   }
 
@@ -250,34 +267,37 @@ class RefillRepository {
 
   /// Rename or resize. Resizing the active bottle also changes the plan size.
   Future<void> updateBottle({required int id, required String name, required int ml}) => _db.transaction(() async {
-        await (_db.update(_db.bottles)..where((t) => t.id.equals(id)))
-            .write(BottlesCompanion(name: Value(name), ml: Value(ml)));
-        final row = await (_db.select(_db.bottles)..where((t) => t.id.equals(id))).getSingle();
-        if (row.active) {
-          await (_db.update(_db.settingsTable)..where((t) => t.id.equals(1)))
-              .write(SettingsTableCompanion(bottleMl: Value(ml)));
-        }
-      });
+    await (_db.update(
+      _db.bottles,
+    )..where((t) => t.id.equals(id))).write(BottlesCompanion(name: Value(name), ml: Value(ml)));
+    final row = await (_db.select(_db.bottles)..where((t) => t.id.equals(id))).getSingle();
+    if (row.active) {
+      await (_db.update(
+        _db.settingsTable,
+      )..where((t) => t.id.equals(1))).write(SettingsTableCompanion(bottleMl: Value(ml)));
+    }
+  });
 
   /// False (and nothing deleted) for the active bottle or the last one.
   Future<bool> deleteBottle(int id) => _db.transaction(() async {
-        final all = await bottles();
-        final target = all.where((b) => b.id == id).firstOrNull;
-        if (target == null || target.active || all.length <= 1) return false;
-        await (_db.delete(_db.bottles)..where((t) => t.id.equals(id))).go();
-        return true;
-      });
+    final all = await bottles();
+    final target = all.where((b) => b.id == id).firstOrNull;
+    if (target == null || target.active || all.length <= 1) return false;
+    await (_db.delete(_db.bottles)..where((t) => t.id.equals(id))).go();
+    return true;
+  });
 
   /// Make [id] the active bottle. It starts full: a 0 ml marker entry at
   /// level 1.0 resets today's bottle level, and the plan uses its size.
-  Future<void> activateBottle(int id, {required DateTime logicalDay, required DateTime at}) =>
-      _db.transaction(() async {
-        final row = await (_db.select(_db.bottles)..where((t) => t.id.equals(id))).getSingle();
-        await _db.update(_db.bottles).write(const BottlesCompanion(active: Value(false)));
-        await (_db.update(_db.bottles)..where((t) => t.id.equals(id)))
-            .write(const BottlesCompanion(active: Value(true)));
-        await (_db.update(_db.settingsTable)..where((t) => t.id.equals(1)))
-            .write(SettingsTableCompanion(bottleMl: Value(row.ml)));
-        await addIntake(logicalDay: logicalDay, at: at, ml: 0, source: IntakeSource.bottle, bottleLevelAfter: 1.0);
-      });
+  Future<void> activateBottle(int id, {required DateTime logicalDay, required DateTime at}) => _db.transaction(
+    () async {
+      final row = await (_db.select(_db.bottles)..where((t) => t.id.equals(id))).getSingle();
+      await _db.update(_db.bottles).write(const BottlesCompanion(active: Value(false)));
+      await (_db.update(_db.bottles)..where((t) => t.id.equals(id))).write(const BottlesCompanion(active: Value(true)));
+      await (_db.update(
+        _db.settingsTable,
+      )..where((t) => t.id.equals(1))).write(SettingsTableCompanion(bottleMl: Value(row.ml)));
+      await addIntake(logicalDay: logicalDay, at: at, ml: 0, source: IntakeSource.bottle, bottleLevelAfter: 1.0);
+    },
+  );
 }

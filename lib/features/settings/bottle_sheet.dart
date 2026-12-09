@@ -23,7 +23,12 @@ Future<void> editBottle(BuildContext context, Bottle? existing, {required bool c
     isScrollControlled: true,
     builder: (sheet) => StatefulBuilder(
       builder: (sheet, setState) => Padding(
-        padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.of(sheet).viewInsets.bottom),
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          24 + MediaQuery.of(sheet).viewInsets.bottom + MediaQuery.of(sheet).viewPadding.bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

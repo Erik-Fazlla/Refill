@@ -29,9 +29,10 @@ Future<void> refillActionInBackground(NotificationResponse response) async {
     final db = RefillDatabase(openRefillFile(payload.dbPath, background: false));
     try {
       await runActionWithRetry(
-          RefillEngine(repo: RefillRepository(db), scheduler: scheduler, onReplanned: pushHomeWidget),
-          payload,
-          action);
+        RefillEngine(repo: RefillRepository(db), scheduler: scheduler, onReplanned: pushHomeWidget),
+        payload,
+        action,
+      );
     } finally {
       await db.close();
     }
@@ -64,25 +65,27 @@ class LocalReminderScheduler implements ReminderScheduler {
     );
     await plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(const AndroidNotificationChannel(
-          reminderChannelId,
-          'Reminders',
-          description: 'Water and supplement reminders',
-          importance: Importance.high,
-        ));
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            reminderChannelId,
+            'Reminders',
+            description: 'Water and supplement reminders',
+            importance: Importance.high,
+          ),
+        );
   }
 
   static NotificationDetails details(List<ReminderAction> actions) => NotificationDetails(
-        android: AndroidNotificationDetails(
-          reminderChannelId,
-          'Reminders',
-          channelDescription: 'Water and supplement reminders',
-          importance: Importance.high,
-          priority: Priority.high,
-          actions: [for (final a in actions) AndroidNotificationAction(a.name, a.label)],
-        ),
-        iOS: const DarwinNotificationDetails(),
-      );
+    android: AndroidNotificationDetails(
+      reminderChannelId,
+      'Reminders',
+      channelDescription: 'Water and supplement reminders',
+      importance: Importance.high,
+      priority: Priority.high,
+      actions: [for (final a in actions) AndroidNotificationAction(a.name, a.label)],
+    ),
+    iOS: const DarwinNotificationDetails(),
+  );
 
   @override
   Future<void> apply(List<ReminderSpec> specs) async {
@@ -99,20 +102,16 @@ class LocalReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> showGoalReached() => _plugin.show(
-        goalReachedId,
-        'Goal reached',
-        'You hit your water goal for today.',
-        details(const []),
-      );
+  Future<void> showGoalReached() =>
+      _plugin.show(goalReachedId, 'Goal reached', 'You hit your water goal for today.', details(const []));
 
   @override
   Future<void> showStockAlert(SupplementSpec supplement, int left) => _plugin.show(
-        stockAlertIdBase + supplement.id % 30,
-        left == 0 ? '${supplement.name}: none left' : '${supplement.name}: $left left',
-        left == 0 ? 'Time to open a new pack.' : 'Time to buy a new pack.',
-        details(const []),
-      );
+    stockAlertIdBase + supplement.id % 30,
+    left == 0 ? '${supplement.name}: none left' : '${supplement.name}: $left left',
+    left == 0 ? 'Time to open a new pack.' : 'Time to buy a new pack.',
+    details(const []),
+  );
 
   /// "Later": the same reminder again after the snooze length, in the snooze
   /// id range, and without the pending nudge (Later replaces it).
@@ -120,30 +119,29 @@ class LocalReminderScheduler implements ReminderScheduler {
     final nudge = id == null ? null : nudgeIdFor(id);
     if (nudge != null) await _plugin.cancel(nudge);
     await _schedule(
-        ReminderSpec(
-          id: snoozeIdFor(id ?? 990),
-          at: DateTime.now().add(Duration(minutes: payload.snoozeMinutes)),
-          title: payload.title,
-          body: payload.body,
-          payload: payload,
-          actions: actionsFor(payload.kind),
-        ),
-        await _canExact(),
-      );
+      ReminderSpec(
+        id: snoozeIdFor(id ?? 990),
+        at: DateTime.now().add(Duration(minutes: payload.snoozeMinutes)),
+        title: payload.title,
+        body: payload.body,
+        payload: payload,
+        actions: actionsFor(payload.kind),
+      ),
+      await _canExact(),
+    );
   }
 
   Future<void> _schedule(ReminderSpec spec, bool exact) => _plugin.zonedSchedule(
-        spec.id,
-        spec.title,
-        spec.body,
-        // Duration-from-now anchoring in UTC (PersonalOS pattern): no timezone
-        // database or plugin needed, correct across DST.
-        tz.TZDateTime.now(tz.UTC).add(spec.at.difference(DateTime.now())),
-        details(spec.actions),
-        androidScheduleMode:
-            exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: spec.payload.withDbPath(dbPath).encode(),
-      );
+    spec.id,
+    spec.title,
+    spec.body,
+    // Duration-from-now anchoring in UTC (PersonalOS pattern): no timezone
+    // database or plugin needed, correct across DST.
+    tz.TZDateTime.now(tz.UTC).add(spec.at.difference(DateTime.now())),
+    details(spec.actions),
+    androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+    payload: spec.payload.withDbPath(dbPath).encode(),
+  );
 
   Future<bool> _canExact() async =>
       await _plugin

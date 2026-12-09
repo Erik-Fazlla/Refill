@@ -56,10 +56,9 @@ class _LoaderState<T> extends State<Loader<T>> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _loaded
-          ? widget.builder(context, _data as T)
-          : _failed
-              ? const Center(child: Text('Could not load. Reopen the app to try again.'))
-              : const Center(child: CircularProgressIndicator());
+  Widget build(BuildContext context) => _loaded
+      ? widget.builder(context, _data as T)
+      : _failed
+      ? const Center(child: Text('Could not load. Reopen the app to try again.'))
+      : const Center(child: CircularProgressIndicator());
 }
