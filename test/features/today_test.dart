@@ -31,4 +31,22 @@ void main() {
     expect(await tester.runAsync(() => h.repo.consumedMl(day)), 625);
     expect(find.textContaining('625', findRichText: true), findsOneWidget);
   });
+
+  testWidgets('header celebrates once the goal is reached', (tester) async {
+    final h = AppHarness();
+    addTearDown(h.dispose);
+    await tester.runAsync(() async {
+      await h.repo.saveSettings(
+          const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439));
+      final day = logicalDayFor(DateTime.now(), 0);
+      await h.repo.addIntake(logicalDay: day, at: DateTime.now(), ml: 2100, source: IntakeSource.quick);
+    });
+    await tester.pumpWidget(AppScope(
+      services: h.services,
+      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: TodayScreen())),
+    ));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text("You hit today's goal"), findsOneWidget);
+  });
 }

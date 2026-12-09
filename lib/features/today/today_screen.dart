@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/app_scope.dart';
 import '../../core/bottle.dart';
@@ -35,6 +36,7 @@ class _TodayView extends StatelessWidget {
     final next = snap.plan.checkpoints.isEmpty ? null : snap.plan.checkpoints.first;
 
     Future<void> act(Future<Object?> Function() write) async {
+      HapticFeedback.lightImpact();
       await write();
       services.changed();
     }
@@ -65,15 +67,7 @@ class _TodayView extends StatelessWidget {
                 ),
               ),
       ),
-      Text(weekdayName(snap.logicalDay), style: TextStyle(color: c.muted, fontSize: 13)),
-      Text.rich(TextSpan(children: [
-        TextSpan(
-          text: '${snap.consumedMl}',
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: c.ink, fontWeight: FontWeight.w500),
-        ),
-        TextSpan(text: '  of ${snap.settings.goalMl} ml', style: TextStyle(color: c.muted)),
-      ])),
-      Text(paceText(snap.plan, snap.settings.goalMl), style: TextStyle(color: c.muted, fontSize: 13)),
+      TodayHeader(snap: snap),
       const SizedBox(height: 20),
       SizedBox(
         height: _bottleHeight,
@@ -149,6 +143,75 @@ class _TimelineRow extends StatelessWidget {
         if (item.state == TimelineState.done) Icon(Icons.check, size: 18, color: c.muted),
         if (isNext) Text('next', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
         if (onTaken != null) TextButton(onPressed: onTaken, child: const Text('Taken')),
+      ]),
+    );
+  }
+}
+
+/// Branded summary card: day, total against goal, a progress bar and pace.
+/// Turns into a small celebration once the goal is reached.
+class TodayHeader extends StatelessWidget {
+  const TodayHeader({super.key, required this.snap});
+
+  final TodaySnapshot snap;
+
+  @override
+  Widget build(BuildContext context) {
+    final goal = snap.settings.goalMl;
+    final progress = (snap.consumedMl / goal).clamp(0.0, 1.0);
+    final reached = snap.consumedMl >= goal;
+    const white70 = Color(0xB3FFFFFF);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Brand.navyTop, Brand.navyBottom],
+        ),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(weekdayName(snap.logicalDay), style: const TextStyle(color: white70, fontSize: 13)),
+        const SizedBox(height: 4),
+        Text.rich(TextSpan(children: [
+          TextSpan(
+            text: '${snap.consumedMl}',
+            style: Theme.of(context)
+                .textTheme
+                .headlineMedium
+                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+          TextSpan(text: '  of $goal ml', style: const TextStyle(color: white70)),
+        ])),
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: progress),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => LinearProgressIndicator(
+              value: value,
+              minHeight: 6,
+              color: Brand.cyan,
+              backgroundColor: const Color(0x33FFFFFF),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 400),
+          transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+          child: reached
+              ? const Row(key: ValueKey('reached'), children: [
+                  Icon(Icons.check_circle, color: Brand.cyan, size: 18),
+                  SizedBox(width: 6),
+                  Text("You hit today's goal", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
+                ])
+              : Text(paceText(snap.plan, goal),
+                  key: const ValueKey('pace'), style: const TextStyle(color: Brand.cyan, fontSize: 13)),
+        ),
       ]),
     );
   }

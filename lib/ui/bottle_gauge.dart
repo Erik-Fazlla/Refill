@@ -31,9 +31,15 @@ class BottleGauge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         label: 'Bottle ${levelLabel(level)} full',
-        child: CustomPaint(
-          size: Size(width, height),
-          painter: _BottlePainter(level: level, target: targetLevel, colors: context.colors),
+        // The water eases to its new level after every answer.
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: level),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (context, shown, _) => CustomPaint(
+            size: Size(width, height),
+            painter: _BottlePainter(level: shown, target: targetLevel, colors: context.colors),
+          ),
         ),
       );
 }

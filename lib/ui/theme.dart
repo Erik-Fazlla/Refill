@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 
+/// Colours from the app icon: deep navy gradient and bright cyan water.
+abstract final class Brand {
+  static const navyTop = Color(0xFF0A2E8A);
+  static const navyBottom = Color(0xFF021036);
+  static const cyan = Color(0xFF3FE0FF);
+}
+
 /// Palette "Fresh" (approved 2026-12-08): white, clean blue water, Inter.
 @immutable
 class RefillColors extends ThemeExtension<RefillColors> {
