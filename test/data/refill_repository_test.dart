@@ -18,19 +18,24 @@ void main() {
 
   test('settings: null before onboarding, round-trips after save', () async {
     expect(await repo.loadSettings(), isNull);
-    await repo.saveSettings(const RefillSettings(
-        bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380, snoozeMinutes: 15));
+    await repo.saveSettings(
+      const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380, snoozeMinutes: 15),
+    );
     final s = (await repo.loadSettings())!;
-    expect([s.bottleMl, s.goalMl, s.wakeMinute, s.sleepMinute, s.snoozeMinutes],
-        [750, 2000, 420, 1380, 15]);
+    expect([s.bottleMl, s.goalMl, s.wakeMinute, s.sleepMinute, s.snoozeMinutes], [750, 2000, 420, 1380, 15]);
 
-    await repo.saveSettings(const RefillSettings(
-        bottleMl: 1000, goalMl: 2500, wakeMinute: 420, sleepMinute: 1380));
+    await repo.saveSettings(const RefillSettings(bottleMl: 1000, goalMl: 2500, wakeMinute: 420, sleepMinute: 1380));
     expect((await repo.loadSettings())!.bottleMl, 1000);
   });
 
   test('consumed sums only the given logical day', () async {
-    await repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 9), ml: 375, source: IntakeSource.bottle, bottleLevelAfter: 0.5);
+    await repo.addIntake(
+      logicalDay: day,
+      at: DateTime(2026, 12, 8, 9),
+      ml: 375,
+      source: IntakeSource.bottle,
+      bottleLevelAfter: 0.5,
+    );
     await repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 10), ml: 250, source: IntakeSource.quick);
     await repo.addIntake(logicalDay: nextDay, at: DateTime(2026, 12, 9, 9), ml: 500, source: IntakeSource.quick);
     expect(await repo.consumedMl(day), 625);
@@ -39,16 +44,33 @@ void main() {
 
   test('bottle level: 1.0 when unknown, else latest known level', () async {
     expect(await repo.bottleLevel(day), 1.0);
-    await repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 9), ml: 375, source: IntakeSource.bottle, bottleLevelAfter: 0.5);
+    await repo.addIntake(
+      logicalDay: day,
+      at: DateTime(2026, 12, 8, 9),
+      ml: 375,
+      source: IntakeSource.bottle,
+      bottleLevelAfter: 0.5,
+    );
     await repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 10), ml: 250, source: IntakeSource.quick);
     expect(await repo.bottleLevel(day), 0.5);
-    await repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 11), ml: 375, source: IntakeSource.bottle, bottleLevelAfter: 1.0);
+    await repo.addIntake(
+      logicalDay: day,
+      at: DateTime(2026, 12, 8, 11),
+      ml: 375,
+      source: IntakeSource.bottle,
+      bottleLevelAfter: 1.0,
+    );
     expect(await repo.bottleLevel(day), 1.0);
     expect(await repo.bottleLevel(nextDay), 1.0);
   });
 
   test('supplements: active list and done-today ids', () async {
-    final vitD = await repo.addSupplement(name: 'Vitamin D', dose: '1000 IU', minuteOfDay: 540, weekdays: {1, 2, 3, 4, 5, 6, 7});
+    final vitD = await repo.addSupplement(
+      name: 'Vitamin D',
+      dose: '1000 IU',
+      minuteOfDay: 540,
+      weekdays: {1, 2, 3, 4, 5, 6, 7},
+    );
     final mag = await repo.addSupplement(name: 'Magnesium', dose: '200 mg', minuteOfDay: 1260, weekdays: {1, 3, 5});
     final list = await repo.activeSupplements();
     expect(list.map((s) => s.name), ['Vitamin D', 'Magnesium']);
@@ -57,16 +79,28 @@ void main() {
     await repo.setSupplementActive(mag, active: false);
     expect((await repo.activeSupplements()).map((s) => s.id), [vitD]);
 
-    await repo.logSupplement(supplementId: vitD, logicalDay: day, status: SupplementStatus.taken, at: DateTime(2026, 12, 8, 9));
+    await repo.logSupplement(
+      supplementId: vitD,
+      logicalDay: day,
+      status: SupplementStatus.taken,
+      at: DateTime(2026, 12, 8, 9),
+    );
     expect(await repo.doneSupplementIds(day), {vitD});
     expect(await repo.doneSupplementIds(nextDay), isEmpty);
   });
 
   test('settings flags round-trip', () async {
     final quiet = DateTime(2026, 12, 9, 7, 30);
-    await repo.saveSettings(RefillSettings(
-        bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380,
-        remindersEnabled: false, quietUntil: quiet));
+    await repo.saveSettings(
+      RefillSettings(
+        bottleMl: 750,
+        goalMl: 2000,
+        wakeMinute: 420,
+        sleepMinute: 1380,
+        remindersEnabled: false,
+        quietUntil: quiet,
+      ),
+    );
     final s = (await repo.loadSettings())!;
     expect(s.remindersEnabled, isFalse);
     expect(s.quietUntil, quiet);
@@ -99,7 +133,12 @@ void main() {
     await repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 9), ml: 300, source: IntakeSource.quick);
     await repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 10), ml: 200, source: IntakeSource.quick);
     await repo.addIntake(logicalDay: nextDay, at: DateTime(2026, 12, 9, 9), ml: 100, source: IntakeSource.quick);
-    await repo.addIntake(logicalDay: DateTime(2026, 12, 1), at: DateTime(2026, 12, 1, 9), ml: 999, source: IntakeSource.quick);
+    await repo.addIntake(
+      logicalDay: DateTime(2026, 12, 1),
+      at: DateTime(2026, 12, 1, 9),
+      ml: 999,
+      source: IntakeSource.quick,
+    );
     expect(await repo.dailyTotals(DateTime(2026, 12, 2), nextDay), {20261208: 500, 20261209: 100});
   });
 

@@ -32,8 +32,18 @@ void main() {
       ],
     );
     final items = buildTimeline(snap);
-    expect(items.map((i) => i.label), ['Vitamin D · 1000 IU', 'Vitamin D · 1000 IU', 'Drink down to ½', 'Finish your bottle']);
-    expect(items.map((i) => i.state), [TimelineState.done, TimelineState.upcoming, TimelineState.next, TimelineState.upcoming]);
+    expect(items.map((i) => i.label), [
+      'Vitamin D · 1000 IU',
+      'Vitamin D · 1000 IU',
+      'Drink down to ½',
+      'Finish your bottle',
+    ]);
+    expect(items.map((i) => i.state), [
+      TimelineState.done,
+      TimelineState.upcoming,
+      TimelineState.next,
+      TimelineState.upcoming,
+    ]);
     expect(items[0].supplementId, isNull);
     expect(items[1].supplementId, 3);
   });

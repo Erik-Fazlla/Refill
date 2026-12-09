@@ -14,12 +14,18 @@ void main() {
     addTearDown(tester.view.reset);
     final h = AppHarness();
     addTearDown(h.dispose);
-    await tester.runAsync(() => h.repo.saveSettings(
-        const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)));
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: SettingsScreen())),
-    ));
+    await tester.runAsync(
+      () => h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)),
+    );
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const Scaffold(body: SettingsScreen()),
+        ),
+      ),
+    );
     await settle(tester);
 
     await tester.tap(find.text('Daily goal'));
@@ -58,10 +64,15 @@ void main() {
       await h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380));
       await h.repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 9), ml: 300, source: IntakeSource.quick);
     });
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: SettingsScreen())),
-    ));
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const Scaffold(body: SettingsScreen()),
+        ),
+      ),
+    );
     await settle(tester);
 
     await tester.tap(find.text('Export backup'));
@@ -69,8 +80,9 @@ void main() {
     expect(h.platform.shared.keys.single, startsWith('refill-backup-'));
     final text = h.platform.shared.values.single;
 
-    await tester.runAsync(() => h.repo.addIntake(
-        logicalDay: day, at: DateTime(2026, 12, 8, 10), ml: 700, source: IntakeSource.quick));
+    await tester.runAsync(
+      () => h.repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 10), ml: 700, source: IntakeSource.quick),
+    );
     h.platform.pickResult = text;
     await tester.tap(find.text('Restore from backup'));
     await settle(tester);
@@ -91,12 +103,18 @@ void main() {
     addTearDown(tester.view.reset);
     final h = AppHarness();
     addTearDown(h.dispose);
-    await tester.runAsync(() => h.repo.saveSettings(
-        const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)));
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: SettingsScreen())),
-    ));
+    await tester.runAsync(
+      () => h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)),
+    );
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const Scaffold(body: SettingsScreen()),
+        ),
+      ),
+    );
     await settle(tester);
     expect(find.text('My bottle'), findsOneWidget);
 

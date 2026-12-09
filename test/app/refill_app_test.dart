@@ -16,8 +16,9 @@ void main() {
   testWidgets('with settings shows the four tabs and a day-end request opens the sheet', (tester) async {
     final h = AppHarness();
     addTearDown(h.dispose);
-    await tester.runAsync(() => h.repo.saveSettings(
-        const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)));
+    await tester.runAsync(
+      () => h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)),
+    );
     await tester.pumpWidget(RefillApp(services: h.services));
     await settle(tester);
     for (final tab in ['Today', 'Supplements', 'History', 'Settings']) {

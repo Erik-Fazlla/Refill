@@ -23,11 +23,15 @@ const _v1 = [
 
 void main() {
   test('v1 database upgrades to v2 keeping data and creating the bottle', () async {
-    final db = RefillDatabase(NativeDatabase.memory(setup: (raw) {
-      for (final sql in _v1) {
-        raw.execute(sql);
-      }
-    }));
+    final db = RefillDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          for (final sql in _v1) {
+            raw.execute(sql);
+          }
+        },
+      ),
+    );
     addTearDown(db.close);
 
     final sup = await db.select(db.supplements).getSingle();

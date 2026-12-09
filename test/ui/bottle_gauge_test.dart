@@ -12,10 +12,12 @@ void main() {
 
   testWidgets('renders in light and dark with an accessible label', (tester) async {
     for (final b in Brightness.values) {
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(b),
-        home: const Scaffold(body: BottleGauge(level: 0.5, targetLevel: 0.0)),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(b),
+          home: const Scaffold(body: BottleGauge(level: 0.5, targetLevel: 0.0)),
+        ),
+      );
       expect(find.bySemanticsLabel('Bottle ½ full'), findsOneWidget);
     }
   });

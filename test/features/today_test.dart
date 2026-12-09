@@ -12,12 +12,18 @@ void main() {
   testWidgets('quick-add and bottle answers write through the engine', (tester) async {
     final h = AppHarness();
     addTearDown(h.dispose);
-    await tester.runAsync(() => h.repo.saveSettings(
-        const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439)));
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: TodayScreen())),
-    ));
+    await tester.runAsync(
+      () => h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439)),
+    );
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const Scaffold(body: TodayScreen()),
+        ),
+      ),
+    );
     await settle(tester);
     expect(find.textContaining('of 2000 ml', findRichText: true), findsOneWidget);
     expect(find.text('Notifications are off'), findsOneWidget); // FakePlatform starts denied
@@ -39,15 +45,19 @@ void main() {
     final h = AppHarness();
     addTearDown(h.dispose);
     await tester.runAsync(() async {
-      await h.repo.saveSettings(
-          const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439));
+      await h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439));
       final day = logicalDayFor(DateTime.now(), 0);
       await h.repo.addIntake(logicalDay: day, at: DateTime.now(), ml: 2100, source: IntakeSource.quick);
     });
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: TodayScreen())),
-    ));
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const Scaffold(body: TodayScreen()),
+        ),
+      ),
+    );
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text("You hit today's goal"), findsOneWidget);
@@ -60,10 +70,15 @@ void main() {
       await h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439));
       await h.repo.addBottle(name: 'Work', ml: 500);
     });
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: TodayScreen())),
-    ));
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const Scaffold(body: TodayScreen()),
+        ),
+      ),
+    );
     await settle(tester);
     expect(find.widgetWithText(TextButton, 'My bottle'), findsOneWidget);
 

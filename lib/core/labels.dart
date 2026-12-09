@@ -42,3 +42,20 @@ const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 
 /// "9 Dec 2026".
 String shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+/// "Wed 9 Dec".
+String shortDayLabel(DateTime d) => '${_days[d.weekday - 1].substring(0, 3)} ${d.day} ${_months[d.month - 1]}';
+
+/// "2.3 L", "3 L".
+String litres(int ml) {
+  final l = ml / 1000;
+  final text = l.toStringAsFixed(1);
+  return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text} L';
+}
+
+/// "1 bottle", "3.5 bottles", "2.3 bottles".
+String bottleCountLabel(double count) {
+  final rounded = (count * 10).round() / 10;
+  final text = rounded == rounded.roundToDouble() ? '${rounded.round()}' : rounded.toStringAsFixed(1);
+  return '$text ${rounded == 1 ? 'bottle' : 'bottles'}';
+}

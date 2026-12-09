@@ -2,17 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:refill/core/labels.dart';
 import 'package:refill/core/planner.dart';
 
-Checkpoint cp(double level) =>
-    Checkpoint(at: DateTime(2026, 12, 8, 10, 13), targetTotalMl: 375, targetLevel: level);
+Checkpoint cp(double level) => Checkpoint(at: DateTime(2026, 12, 8, 10, 13), targetTotalMl: 375, targetLevel: level);
 
 Plan plan({bool reached = false, int projected = 2000, int checkpoints = 1}) => Plan(
-      logicalDay: DateTime(2026, 12, 8),
-      checkpoints: [for (var i = 0; i < checkpoints; i++) cp(0.5)],
-      supplements: const [],
-      dayEndCheckAt: null,
-      projectedTotalMl: projected,
-      goalReached: reached,
-    );
+  logicalDay: DateTime(2026, 12, 8),
+  checkpoints: [for (var i = 0; i < checkpoints; i++) cp(0.5)],
+  supplements: const [],
+  dayEndCheckAt: null,
+  projectedTotalMl: projected,
+  goalReached: reached,
+);
 
 void main() {
   test('hhmm pads and minuteLabel converts minutes of day', () {
@@ -51,5 +50,14 @@ void main() {
   test('goal suggestion is 33 ml per kg rounded to 50', () {
     expect(suggestGoalMl(70), 2300);
     expect(suggestGoalMl(60), 2000);
+  });
+
+  test('history labels', () {
+    expect(shortDayLabel(DateTime(2026, 12, 9)), 'Wed 9 Dec');
+    expect(litres(3500), '3.5 L');
+    expect(litres(3000), '3 L');
+    expect(bottleCountLabel(1), '1 bottle');
+    expect(bottleCountLabel(3.5), '3.5 bottles');
+    expect(bottleCountLabel(3.0833), '3.1 bottles');
   });
 }

@@ -11,10 +11,15 @@ void main() {
     final h = AppHarness();
     addTearDown(h.dispose);
     var done = false;
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: OnboardingScreen(onDone: () => done = true)),
-    ));
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: OnboardingScreen(onDone: () => done = true),
+        ),
+      ),
+    );
 
     expect(find.text('How big is your bottle?'), findsOneWidget);
     await tester.tap(find.text('1000 ml'));

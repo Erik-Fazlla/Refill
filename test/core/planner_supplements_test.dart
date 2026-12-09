@@ -7,29 +7,21 @@ final day = DateTime(2026, 12, 8); // Tuesday
 DateTime t(int h, int m) => DateTime(2026, 12, 8, h, m);
 const allDays = {1, 2, 3, 4, 5, 6, 7};
 
-SupplementSpec sup(int id, int minute, {Set<int> days = allDays}) => SupplementSpec(
-      id: id,
-      name: 'S$id',
-      dose: '1',
-      minuteOfDay: minute,
-      weekdays: days,
-    );
+SupplementSpec sup(int id, int minute, {Set<int> days = allDays}) =>
+    SupplementSpec(id: id, name: 'S$id', dose: '1', minuteOfDay: minute, weekdays: days);
 
-Plan plan({
-  required DateTime now,
-  int consumed = 0,
-  List<SupplementSpec> sups = const [],
-  Set<int> done = const {},
-}) =>
-    buildPlan(PlanInput(
-      settings: settings,
-      logicalDay: day,
-      now: now,
-      consumedMl: consumed,
-      bottleLevel: 1.0,
-      supplements: sups,
-      doneSupplementIds: done,
-    ));
+Plan plan({required DateTime now, int consumed = 0, List<SupplementSpec> sups = const [], Set<int> done = const {}}) =>
+    buildPlan(
+      PlanInput(
+        settings: settings,
+        logicalDay: day,
+        now: now,
+        consumedMl: consumed,
+        bottleLevel: 1.0,
+        supplements: sups,
+        doneSupplementIds: done,
+      ),
+    );
 
 void main() {
   test('supplement near a checkpoint merges into it', () {
@@ -46,7 +38,12 @@ void main() {
   });
 
   test('wrong weekday is skipped', () {
-    final p = plan(now: t(7, 0), sups: [sup(1, 480, days: {1, 3})]);
+    final p = plan(
+      now: t(7, 0),
+      sups: [
+        sup(1, 480, days: {1, 3}),
+      ],
+    );
     expect(p.supplements, isEmpty);
   });
 
@@ -61,9 +58,19 @@ void main() {
   });
 
   test('time before wake fires on the next calendar date and checks its weekday', () {
-    final wednesdayOnly = plan(now: t(7, 0), sups: [sup(1, 360, days: {3})]); // 06:00
+    final wednesdayOnly = plan(
+      now: t(7, 0),
+      sups: [
+        sup(1, 360, days: {3}),
+      ],
+    ); // 06:00
     expect(wednesdayOnly.supplements.single.at, DateTime(2026, 12, 9, 6, 0));
-    final tuesdayOnly = plan(now: t(7, 0), sups: [sup(1, 360, days: {2})]);
+    final tuesdayOnly = plan(
+      now: t(7, 0),
+      sups: [
+        sup(1, 360, days: {2}),
+      ],
+    );
     expect(tuesdayOnly.supplements, isEmpty);
   });
 

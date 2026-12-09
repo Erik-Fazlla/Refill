@@ -6,30 +6,30 @@ const settings = RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sl
 final day = DateTime(2026, 12, 8);
 DateTime t(int h, int m) => DateTime(2026, 12, 8, h, m);
 
-Plan plan({
-  required DateTime now,
-  int consumed = 0,
-  double level = 1.0,
-  RefillSettings s = settings,
-}) =>
-    buildPlan(PlanInput(
-      settings: s,
-      logicalDay: day,
-      now: now,
-      consumedMl: consumed,
-      bottleLevel: level,
-      supplements: const [],
-      doneSupplementIds: const {},
-    ));
+Plan plan({required DateTime now, int consumed = 0, double level = 1.0, RefillSettings s = settings}) => buildPlan(
+  PlanInput(
+    settings: s,
+    logicalDay: day,
+    now: now,
+    consumedMl: consumed,
+    bottleLevel: level,
+    supplements: const [],
+    doneSupplementIds: const {},
+  ),
+);
 
 void main() {
   test('fresh day: half-bottle checkpoints, last at window end', () {
     final p = plan(now: t(7, 0));
     expect(p.checkpoints.map((c) => c.targetTotalMl), [375, 750, 1125, 1500, 2000]);
-    expect(p.checkpoints.map((c) => c.at),
-        [t(10, 13), t(12, 56), t(15, 39), t(18, 23), t(22, 0)]);
-    expect(p.checkpoints.map((c) => c.targetLevel).toList(),
-        [closeTo(0.5, 1e-9), closeTo(0.0, 1e-9), closeTo(0.5, 1e-9), closeTo(0.0, 1e-9), closeTo(1 / 3, 1e-9)]);
+    expect(p.checkpoints.map((c) => c.at), [t(10, 13), t(12, 56), t(15, 39), t(18, 23), t(22, 0)]);
+    expect(p.checkpoints.map((c) => c.targetLevel).toList(), [
+      closeTo(0.5, 1e-9),
+      closeTo(0.0, 1e-9),
+      closeTo(0.5, 1e-9),
+      closeTo(0.0, 1e-9),
+      closeTo(1 / 3, 1e-9),
+    ]);
     expect(p.projectedTotalMl, 2000);
     expect(p.goalReached, isFalse);
   });

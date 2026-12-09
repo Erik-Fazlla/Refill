@@ -25,14 +25,13 @@ void main() {
     NotificationKind kind = NotificationKind.checkpoint,
     DateTime? forDay,
     List<int> sups = const [],
-  }) =>
-      ReminderPayload(
-        kind: kind,
-        dayKey: (forDay ?? day).year * 10000 + (forDay ?? day).month * 100 + (forDay ?? day).day,
-        ref: 0,
-        scheduledAt: t(10, 13),
-        supplementIds: sups,
-      );
+  }) => ReminderPayload(
+    kind: kind,
+    dayKey: (forDay ?? day).year * 10000 + (forDay ?? day).month * 100 + (forDay ?? day).day,
+    ref: 0,
+    scheduledAt: t(10, 13),
+    supplementIds: sups,
+  );
 
   setUp(() async {
     db = RefillDatabase(NativeDatabase.memory());
@@ -113,7 +112,11 @@ void main() {
 
   test('marking a supplement taken removes it from the plan', () async {
     final id = await repo.addSupplement(
-        name: 'Vitamin D', dose: '1000 IU', minuteOfDay: 480, weekdays: {1, 2, 3, 4, 5, 6, 7});
+      name: 'Vitamin D',
+      dose: '1000 IU',
+      minuteOfDay: 480,
+      weekdays: {1, 2, 3, 4, 5, 6, 7},
+    );
     expect((await engine.replan())!.supplements, hasLength(1));
     final plan = (await engine.markSupplement(id, SupplementStatus.taken))!;
     expect(plan.supplements, isEmpty);
@@ -147,7 +150,11 @@ void main() {
 
   test('late supplement tap is logged to the day it asked about', () async {
     final id = await repo.addSupplement(
-        name: 'Magnesium', dose: '200 mg', minuteOfDay: 1320, weekdays: {1, 2, 3, 4, 5, 6, 7});
+      name: 'Magnesium',
+      dose: '200 mg',
+      minuteOfDay: 1320,
+      weekdays: {1, 2, 3, 4, 5, 6, 7},
+    );
     now = DateTime(2026, 12, 9, 7, 10);
     await engine.markSupplement(id, SupplementStatus.taken, logicalDay: day);
     expect(await repo.doneSupplementIds(day), {id});
@@ -230,7 +237,13 @@ void main() {
 
   group('pill stock', () {
     Future<int> addSup(int? stock, {int warnAt = 7}) => repo.addSupplement(
-        name: 'Vitamin D', dose: '1', minuteOfDay: 540, weekdays: {1, 2, 3, 4, 5, 6, 7}, stock: stock, warnAt: warnAt);
+      name: 'Vitamin D',
+      dose: '1',
+      minuteOfDay: 540,
+      weekdays: {1, 2, 3, 4, 5, 6, 7},
+      stock: stock,
+      warnAt: warnAt,
+    );
     Future<int?> stockOf(int id) async => (await repo.supplementById(id))!.stock;
 
     test('taken from the notification counts down once, even tapped twice', () async {

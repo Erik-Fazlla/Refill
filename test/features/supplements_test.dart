@@ -11,12 +11,15 @@ void main() {
   testWidgets('add a supplement, then remove it', (tester) async {
     final h = AppHarness();
     addTearDown(h.dispose);
-    await tester.runAsync(() => h.repo.saveSettings(
-        const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)));
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: const SupplementsScreen()),
-    ));
+    await tester.runAsync(
+      () => h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)),
+    );
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(theme: buildTheme(Brightness.light), home: const SupplementsScreen()),
+      ),
+    );
     await settle(tester);
     expect(find.text('Add the pills or supplements you take.'), findsOneWidget);
 
@@ -47,12 +50,19 @@ void main() {
     await tester.runAsync(() async {
       await h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380));
       await h.repo.addSupplement(
-          name: 'Vitamin D', dose: '1000 IU', minuteOfDay: 540, weekdays: {1, 2, 3, 4, 5, 6, 7}, stock: 5);
+        name: 'Vitamin D',
+        dose: '1000 IU',
+        minuteOfDay: 540,
+        weekdays: {1, 2, 3, 4, 5, 6, 7},
+        stock: 5,
+      );
     });
-    await tester.pumpWidget(AppScope(
-      services: h.services,
-      child: MaterialApp(theme: buildTheme(Brightness.light), home: const SupplementsScreen()),
-    ));
+    await tester.pumpWidget(
+      AppScope(
+        services: h.services,
+        child: MaterialApp(theme: buildTheme(Brightness.light), home: const SupplementsScreen()),
+      ),
+    );
     await settle(tester);
     expect(find.text('5 left'), findsOneWidget);
 

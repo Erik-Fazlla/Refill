@@ -13,6 +13,7 @@ class FakePlatform implements PlatformServices {
     calls.add('requestNotifications');
     return notifications = true;
   }
+
   @override
   Future<bool> exactAllowed() async => exact;
   @override
@@ -20,6 +21,7 @@ class FakePlatform implements PlatformServices {
     calls.add('requestExact');
     return exact = true;
   }
+
   @override
   Future<bool> isXiaomi() async => xiaomi;
   @override
