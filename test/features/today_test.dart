@@ -49,4 +49,27 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text("You hit today's goal"), findsOneWidget);
   });
+
+  testWidgets('switch bottle from Today', (tester) async {
+    final h = AppHarness();
+    addTearDown(h.dispose);
+    await tester.runAsync(() async {
+      await h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 0, sleepMinute: 1439));
+      await h.repo.addBottle(name: 'Work', ml: 500);
+    });
+    await tester.pumpWidget(AppScope(
+      services: h.services,
+      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: TodayScreen())),
+    ));
+    await settle(tester);
+    expect(find.widgetWithText(TextButton, 'My bottle'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('bottleSwitch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Work'));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextButton, 'Work'), findsOneWidget);
+    expect((await tester.runAsync(h.repo.loadSettings))!.bottleMl, 500);
+  });
 }

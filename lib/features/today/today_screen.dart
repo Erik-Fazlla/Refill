@@ -68,6 +68,16 @@ class _TodayView extends StatelessWidget {
               ),
       ),
       TodayHeader(snap: snap),
+      if (snap.bottles.length > 1)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('bottleSwitch'),
+            onPressed: () => _switchBottle(context, snap),
+            icon: const Icon(Icons.swap_horiz, size: 18),
+            label: Text(snap.activeBottle?.name ?? 'Bottle'),
+          ),
+        ),
       const SizedBox(height: 20),
       SizedBox(
         height: _bottleHeight,
@@ -215,4 +225,27 @@ class TodayHeader extends StatelessWidget {
       ]),
     );
   }
+}
+
+Future<void> _switchBottle(BuildContext context, TodaySnapshot snap) async {
+  final services = AppScope.of(context);
+  final picked = await showModalBottomSheet<Bottle>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const ListTile(title: Text('Switch bottle'), subtitle: Text('The new bottle starts full.')),
+        for (final b in snap.bottles)
+          ListTile(
+            leading: Icon(b.active ? Icons.check : Icons.water_drop_outlined),
+            title: Text(b.name),
+            trailing: Text('${b.ml} ml'),
+            enabled: !b.active,
+            onTap: () => Navigator.pop(sheet, b),
+          ),
+      ]),
+    ),
+  );
+  if (picked == null) return;
+  await services.engine.switchBottle(picked.id);
+  services.changed();
 }

@@ -83,3 +83,14 @@ Set<int> maskToWeekdays(int mask) => {
       for (var d = 1; d <= 7; d++)
         if (mask & (1 << (d - 1)) != 0) d,
     };
+
+/// A named bottle the user drinks from. Exactly one is active; its size is
+/// mirrored in [RefillSettings.bottleMl] so the planner stays unchanged.
+class Bottle {
+  const Bottle({required this.id, required this.name, required this.ml, required this.active});
+
+  final int id;
+  final String name;
+  final int ml;
+  final bool active;
+}

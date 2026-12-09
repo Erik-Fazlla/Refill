@@ -8,21 +8,24 @@ import '../../ui/dialogs.dart';
 import '../../ui/loader.dart';
 import '../../ui/theme.dart';
 import 'backup_tiles.dart';
+import 'bottle_sheet.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Loader<RefillSettings?>(
-        load: (s) => s.repo.loadSettings(),
-        builder: (context, s) => s == null ? const SizedBox.shrink() : _SettingsView(settings: s),
+  Widget build(BuildContext context) => Loader<(RefillSettings?, List<Bottle>)>(
+        load: (s) async => (await s.repo.loadSettings(), await s.repo.bottles()),
+        builder: (context, data) =>
+            data.$1 == null ? const SizedBox.shrink() : _SettingsView(settings: data.$1!, bottles: data.$2),
       );
 }
 
 class _SettingsView extends StatelessWidget {
-  const _SettingsView({required this.settings});
+  const _SettingsView({required this.settings, required this.bottles});
 
   final RefillSettings settings;
+  final List<Bottle> bottles;
 
   @override
   Widget build(BuildContext context) {
@@ -45,14 +48,6 @@ class _SettingsView extends StatelessWidget {
 
     return ListView(children: [
       header('Water'),
-      ListTile(
-        title: const Text('Bottle size'),
-        trailing: Text('${s.bottleMl} ml'),
-        onTap: () async {
-          final v = await askNumber(context, title: 'Bottle size', suffix: 'ml', initial: s.bottleMl, min: 100, max: 3000);
-          if (v != null) await save(s.copyWith(bottleMl: v));
-        },
-      ),
       ListTile(
         title: const Text('Daily goal'),
         trailing: Text('${s.goalMl} ml'),
@@ -111,6 +106,20 @@ class _SettingsView extends StatelessWidget {
                 .reminderStart,
           ));
         },
+      ),
+      header('Bottles'),
+      for (final b in bottles)
+        ListTile(
+          leading: Icon(b.active ? Icons.water_drop : Icons.water_drop_outlined, color: context.colors.waterLine),
+          title: Text(b.name),
+          subtitle: b.active ? const Text('In use') : null,
+          trailing: Text('${b.ml} ml'),
+          onTap: () => editBottle(context, b, canDelete: !b.active && bottles.length > 1),
+        ),
+      ListTile(
+        leading: const Icon(Icons.add),
+        title: const Text('Add bottle'),
+        onTap: () => editBottle(context, null, canDelete: false),
       ),
       header('Reliability'),
       const _ReliabilityTiles(),

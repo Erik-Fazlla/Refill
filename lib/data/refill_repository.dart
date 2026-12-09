@@ -27,7 +27,21 @@ class RefillRepository {
     );
   }
 
-  Future<void> saveSettings(RefillSettings s) =>
+  /// Saves settings and keeps the active bottle's size equal to
+  /// [RefillSettings.bottleMl] (creating "My bottle" the first time).
+  Future<void> saveSettings(RefillSettings s) => _db.transaction(() async {
+        await _saveSettingsRow(s);
+        final active = await (_db.select(_db.bottles)..where((t) => t.active.equals(true))).getSingleOrNull();
+        if (active == null) {
+          await _db.into(_db.bottles).insert(
+              BottlesCompanion.insert(name: 'My bottle', ml: s.bottleMl, active: const Value(true)));
+        } else if (active.ml != s.bottleMl) {
+          await (_db.update(_db.bottles)..where((t) => t.id.equals(active.id)))
+              .write(BottlesCompanion(ml: Value(s.bottleMl)));
+        }
+      });
+
+  Future<void> _saveSettingsRow(RefillSettings s) =>
       _db.into(_db.settingsTable).insertOnConflictUpdate(SettingsTableCompanion.insert(
             id: const Value(1),
             bottleMl: s.bottleMl,
@@ -203,4 +217,51 @@ class RefillRepository {
         .get();
     return {for (final r in rows) r.supplementId};
   }
+
+  // ---- Bottles ----
+
+  Future<List<Bottle>> bottles() async {
+    final rows = await (_db.select(_db.bottles)
+          ..orderBy([(t) => OrderingTerm.asc(t.sort), (t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return [for (final r in rows) Bottle(id: r.id, name: r.name, ml: r.ml, active: r.active)];
+  }
+
+  Future<int> addBottle({required String name, required int ml}) async {
+    final count = (await bottles()).length;
+    return _db.into(_db.bottles).insert(BottlesCompanion.insert(name: name, ml: ml, sort: Value(count)));
+  }
+
+  /// Rename or resize. Resizing the active bottle also changes the plan size.
+  Future<void> updateBottle({required int id, required String name, required int ml}) => _db.transaction(() async {
+        await (_db.update(_db.bottles)..where((t) => t.id.equals(id)))
+            .write(BottlesCompanion(name: Value(name), ml: Value(ml)));
+        final row = await (_db.select(_db.bottles)..where((t) => t.id.equals(id))).getSingle();
+        if (row.active) {
+          await (_db.update(_db.settingsTable)..where((t) => t.id.equals(1)))
+              .write(SettingsTableCompanion(bottleMl: Value(ml)));
+        }
+      });
+
+  /// False (and nothing deleted) for the active bottle or the last one.
+  Future<bool> deleteBottle(int id) => _db.transaction(() async {
+        final all = await bottles();
+        final target = all.where((b) => b.id == id).firstOrNull;
+        if (target == null || target.active || all.length <= 1) return false;
+        await (_db.delete(_db.bottles)..where((t) => t.id.equals(id))).go();
+        return true;
+      });
+
+  /// Make [id] the active bottle. It starts full: a 0 ml marker entry at
+  /// level 1.0 resets today's bottle level, and the plan uses its size.
+  Future<void> activateBottle(int id, {required DateTime logicalDay, required DateTime at}) =>
+      _db.transaction(() async {
+        final row = await (_db.select(_db.bottles)..where((t) => t.id.equals(id))).getSingle();
+        await _db.update(_db.bottles).write(const BottlesCompanion(active: Value(false)));
+        await (_db.update(_db.bottles)..where((t) => t.id.equals(id)))
+            .write(const BottlesCompanion(active: Value(true)));
+        await (_db.update(_db.settingsTable)..where((t) => t.id.equals(1)))
+            .write(SettingsTableCompanion(bottleMl: Value(row.ml)));
+        await addIntake(logicalDay: logicalDay, at: at, ml: 0, source: IntakeSource.bottle, bottleLevelAfter: 1.0);
+      });
 }

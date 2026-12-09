@@ -264,4 +264,45 @@ void main() {
       expect(scheduler.stockAlerts, isEmpty);
     });
   });
+
+  group('bottles', () {
+    test('saving settings creates "My bottle" and keeps its size in sync', () async {
+      expect((await repo.bottles()).map((b) => (b.name, b.ml, b.active)), [('My bottle', 750, true)]);
+      await repo.saveSettings(base.copyWith(bottleMl: 600));
+      expect((await repo.bottles()).single.ml, 600);
+    });
+
+    test('switching starts the new bottle full and plans with its size', () async {
+      now = t(10, 0);
+      await engine.answerBottle(BottleAnswer.half);
+      expect((await engine.snapshot())!.bottleLevel, 0.5);
+      final big = await repo.addBottle(name: 'Home', ml: 1000);
+
+      final plan = (await engine.switchBottle(big))!;
+      final snap = (await engine.snapshot())!;
+      expect(snap.bottleLevel, 1.0);
+      expect(snap.settings.bottleMl, 1000);
+      expect(snap.activeBottle!.name, 'Home');
+      expect(snap.consumedMl, 375); // the switch itself logs nothing
+      expect(plan.checkpoints.first.targetLevel, closeTo(0.5, 0.001)); // half of 1000 ml
+    });
+
+    test('resizing the active bottle changes the plan size; others do not', () async {
+      final mine = (await repo.bottles()).single.id;
+      final other = await repo.addBottle(name: 'Work', ml: 500);
+      await repo.updateBottle(id: other, name: 'Work', ml: 550);
+      expect((await repo.loadSettings())!.bottleMl, 750);
+      await repo.updateBottle(id: mine, name: 'Mine', ml: 800);
+      expect((await repo.loadSettings())!.bottleMl, 800);
+    });
+
+    test('the active or the last bottle cannot be deleted', () async {
+      final mine = (await repo.bottles()).single.id;
+      expect(await repo.deleteBottle(mine), isFalse);
+      final other = await repo.addBottle(name: 'Work', ml: 500);
+      expect(await repo.deleteBottle(mine), isFalse);
+      expect(await repo.deleteBottle(other), isTrue);
+      expect(await repo.bottles(), hasLength(1));
+    });
+  });
 }

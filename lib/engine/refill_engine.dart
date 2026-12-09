@@ -25,9 +25,13 @@ class TodaySnapshot {
     required this.bottleLevel,
     required this.plan,
     required this.supplements,
+    this.bottles = const [],
   });
 
   final RefillSettings settings;
+  final List<Bottle> bottles;
+
+  Bottle? get activeBottle => bottles.where((b) => b.active).firstOrNull;
   final DateTime logicalDay;
   final DateTime now;
   final int consumedMl;
@@ -89,6 +93,7 @@ class RefillEngine {
       bottleLevel: level,
       plan: plan,
       supplements: todays,
+      bottles: await repo.bottles(),
     );
   }
 
@@ -127,6 +132,13 @@ class RefillEngine {
   Future<Plan?> answerBottle(BottleAnswer answer, {DateTime? logicalDay}) async {
     if (answer == BottleAnswer.later) return null;
     final ok = await _write((s, now) => _writeBottle(s, now, answer, logicalDay));
+    return ok ? replan() : null;
+  }
+
+  /// Switch to another bottle; it counts as just filled.
+  Future<Plan?> switchBottle(int bottleId) async {
+    final ok = await _write((s, now) =>
+        repo.activateBottle(bottleId, logicalDay: logicalDayFor(now, s.wakeMinute), at: now));
     return ok ? replan() : null;
   }
 

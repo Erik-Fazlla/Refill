@@ -84,4 +84,39 @@ void main() {
     await settle(tester);
     expect(find.text('This file is not a Refill backup.'), findsOneWidget);
   });
+
+  testWidgets('bottles: add one, then use it', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final h = AppHarness();
+    addTearDown(h.dispose);
+    await tester.runAsync(() => h.repo.saveSettings(
+        const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380)));
+    await tester.pumpWidget(AppScope(
+      services: h.services,
+      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: SettingsScreen())),
+    ));
+    await settle(tester);
+    expect(find.text('My bottle'), findsOneWidget);
+
+    await tester.tap(find.text('Add bottle'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('bottleName')), 'Work');
+    await tester.enterText(find.byKey(const Key('bottleSize')), '50');
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Enter 100–3000'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('bottleSize')), '500');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Work'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ListTile, 'Work'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use now'));
+    await settle(tester);
+    expect((await tester.runAsync(h.repo.loadSettings))!.bottleMl, 500);
+  });
 }
