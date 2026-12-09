@@ -35,7 +35,8 @@ Future<void> main() async {
       repo: repo,
       scheduler: scheduler,
       // Every in-app write, app start and resume replan, so intake reaches
-      // Health Connect soon after it is logged (also from notifications).
+      // Health Connect soon after it is logged. Intake logged from a
+      // notification or the widget goes out at the next start or resume.
       onReplanned: (snap) async {
         await pushHomeWidget(snap);
         unawaited(healthSync.run().catchError((Object _) => 0));

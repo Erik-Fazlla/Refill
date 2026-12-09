@@ -348,6 +348,15 @@ class RefillRepository {
         const ReminderEventsCompanion(shown: Value(true)),
       );
 
+  /// Whether any water reminder was tracked for [logicalDay] yet (before
+  /// the first replan after upgrading, nothing was).
+  Future<bool> remindersTracked(DateTime logicalDay) async =>
+      (await (_db.select(_db.reminderEvents)
+                ..where((t) => t.dayKey.equals(dayKey(logicalDay)))
+                ..limit(1))
+              .get())
+          .isNotEmpty;
+
   /// Water reminders that fired on [logicalDay] (as of the last replan).
   Future<int> shownReminders(DateTime logicalDay) async {
     final rows = await (_db.select(

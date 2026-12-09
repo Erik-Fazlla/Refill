@@ -178,7 +178,7 @@ class _SettingsView extends StatelessWidget {
             SwitchListTile(
               key: const Key('healthSync'),
               title: const Text('Save to Health Connect'),
-              subtitle: const Text('Adds what you drink to Health Connect, from today on'),
+              subtitle: const Text('Adds what you drink from today on. Corrections stay in Refill.'),
               value: s.healthSync,
               onChanged: (on) async {
                 if (!on) return save(s.copyWith(healthSync: false));
@@ -199,7 +199,9 @@ class _SettingsView extends StatelessWidget {
                 final day = logicalDayFor(DateTime.now(), s.wakeMinute);
                 final dayStart = day.add(Duration(minutes: s.wakeMinute));
                 await services.repo.setHealthSyncedId(await services.repo.maxIntakeIdBefore(dayStart));
-                await save(s.copyWith(healthSync: true));
+                // Settings may have changed while the permission dialog was open.
+                final latest = await services.repo.loadSettings() ?? s;
+                await save(latest.copyWith(healthSync: true));
               },
             ),
           ],

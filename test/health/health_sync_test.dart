@@ -83,4 +83,14 @@ void main() {
     await add(9, 250);
     expect(await repo.maxIntakeIdBefore(DateTime(2026, 12, 8, 7)), a);
   });
+
+  test('turns itself off after repeated runs that send nothing', () async {
+    await repo.saveSettings(base.copyWith(healthSync: true));
+    await add(9, 250);
+    sink.failAfter = 0;
+    for (var i = 0; i < HealthSync.maxFailedRuns; i++) {
+      await sync.run();
+    }
+    expect((await repo.loadSettings())!.healthSync, isFalse);
+  });
 }

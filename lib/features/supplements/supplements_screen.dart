@@ -18,68 +18,70 @@ class SupplementsScreen extends StatelessWidget {
       onPressed: () => editSupplement(context, null),
       child: const Icon(Icons.add),
     ),
-    body: Loader<List<SupplementSpec>>(
-      load: (s) => s.repo.activeSupplements(),
-      builder: (context, list) => list.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.medication_outlined, size: 48, color: context.colors.waterLine),
-                  const SizedBox(height: 12),
-                  Text('Add the pills or supplements you take.', style: TextStyle(color: context.colors.muted)),
-                ],
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
-              children: [
-                const SectionLabel('Your supplements'),
-                TileGroup(
-                  children: [
-                    for (final sup in list)
-                      ListTile(
-                        contentPadding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-                        leading: CircleAvatar(
-                          backgroundColor: context.colors.chip,
-                          foregroundColor: context.colors.waterLine,
-                          child: const Icon(Icons.medication_outlined, size: 20),
-                        ),
-                        title: Text(sup.name, style: const TextStyle(fontWeight: FontWeight.w500)),
-                        subtitle: Text(
-                          [
-                            if (sup.dose.isNotEmpty) sup.dose,
-                            minuteLabel(sup.minuteOfDay),
-                            weekdaysLabel(sup.weekdays),
-                            ?timingLabel(sup.timing),
-                          ].join(' · '),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (spacingConflict(sup, list) case final c?)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: Tooltip(
-                                  message: 'Less than ${c.hours} h from ${c.other.name}',
-                                  child: Icon(
-                                    Icons.warning_amber_rounded,
-                                    key: Key('conflict${sup.id}'),
-                                    color: Colors.orange,
-                                  ),
-                                ),
-                              ),
-                            if (sup.stock != null) _StockBadge(left: sup.stock!, low: sup.lowStock),
-                          ],
-                        ),
-                        onTap: () => editSupplement(context, sup),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+    body: Loader<(List<SupplementSpec>, int)>(
+      load: (s) async => (await s.repo.activeSupplements(), (await s.repo.loadSettings())?.wakeMinute ?? 0),
+      builder: (context, data) => _list(context, data.$1, data.$2),
     ),
   );
+
+  Widget _list(BuildContext context, List<SupplementSpec> list, int wake) => list.isEmpty
+      ? Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.medication_outlined, size: 48, color: context.colors.waterLine),
+              const SizedBox(height: 12),
+              Text('Add the pills or supplements you take.', style: TextStyle(color: context.colors.muted)),
+            ],
+          ),
+        )
+      : ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+          children: [
+            const SectionLabel('Your supplements'),
+            TileGroup(
+              children: [
+                for (final sup in list)
+                  ListTile(
+                    contentPadding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                    leading: CircleAvatar(
+                      backgroundColor: context.colors.chip,
+                      foregroundColor: context.colors.waterLine,
+                      child: const Icon(Icons.medication_outlined, size: 20),
+                    ),
+                    title: Text(sup.name, style: const TextStyle(fontWeight: FontWeight.w500)),
+                    subtitle: Text(
+                      [
+                        if (sup.dose.isNotEmpty) sup.dose,
+                        minuteLabel(sup.minuteOfDay),
+                        weekdaysLabel(sup.weekdays),
+                        ?timingLabel(sup.timing),
+                      ].join(' · '),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (spacingConflict(sup, list, wakeMinute: wake) case final c?)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Tooltip(
+                              message: 'Less than ${c.hours} h from ${c.other.name}',
+                              child: Icon(
+                                Icons.warning_amber_rounded,
+                                key: Key('conflict${sup.id}'),
+                                color: Colors.orange,
+                              ),
+                            ),
+                          ),
+                        if (sup.stock != null) _StockBadge(left: sup.stock!, low: sup.lowStock),
+                      ],
+                    ),
+                    onTap: () => editSupplement(context, sup),
+                  ),
+              ],
+            ),
+          ],
+        );
 }
 
 class _StockBadge extends StatelessWidget {

@@ -42,6 +42,12 @@ class HealthSync {
   final HealthSink sink;
   Future<int>? _running;
 
+  /// Runs in a row that could not send anything. After [maxFailedRuns] the
+  /// sync turns itself off (permission revoked, Health Connect removed), and
+  /// turning it back on in Settings asks again.
+  int _failedRuns = 0;
+  static const maxFailedRuns = 3;
+
   /// Number of entries sent. Calls while one runs share it.
   Future<int> run() => _running ??= _run().whenComplete(() => _running = null);
 
@@ -56,7 +62,15 @@ class HealthSync {
       } catch (_) {
         ok = false;
       }
-      if (!ok) break;
+      if (!ok) {
+        if (sent == 0 && ++_failedRuns >= maxFailedRuns) {
+          _failedRuns = 0;
+          final now = await repo.loadSettings();
+          if (now != null) await repo.saveSettings(now.copyWith(healthSync: false));
+        }
+        return sent;
+      }
+      _failedRuns = 0;
       await repo.setHealthSyncedId(id);
       sent++;
     }

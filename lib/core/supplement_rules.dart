@@ -23,7 +23,12 @@ class SpacingConflict {
 /// Whether [s] is too close to a supplement it must be kept apart from
 /// (its own rule, or another's rule naming it). Only counts when both are
 /// taken on a shared weekday.
-SpacingConflict? spacingConflict(SupplementSpec s, Iterable<SupplementSpec> all) {
+///
+/// Times are compared within the user's day, which starts at [wakeMinute]:
+/// with wake at 07:00, 01:00 comes after 23:00.
+SpacingConflict? spacingConflict(SupplementSpec s, Iterable<SupplementSpec> all, {int wakeMinute = 0}) {
+  int inDay(int m) => m < wakeMinute ? m + 24 * 60 : m;
+  final end = wakeMinute + 24 * 60;
   for (final o in all) {
     if (o.id == s.id) continue;
     final hours = s.apartFrom == o.id
@@ -33,13 +38,17 @@ SpacingConflict? spacingConflict(SupplementSpec s, Iterable<SupplementSpec> all)
         : null;
     if (hours == null || s.weekdays.intersection(o.weekdays).isEmpty) continue;
     final gap = hours * 60;
-    if ((s.minuteOfDay - o.minuteOfDay).abs() >= gap) continue;
-    final later = o.minuteOfDay + gap;
-    final earlier = o.minuteOfDay - gap;
-    final suggested = s.minuteOfDay >= o.minuteOfDay
-        ? (later < 24 * 60 ? later : (earlier >= 0 ? earlier : null))
-        : (earlier >= 0 ? earlier : (later < 24 * 60 ? later : null));
-    return SpacingConflict(other: o, hours: hours, suggestedMinute: suggested);
+    final mine = inDay(s.minuteOfDay);
+    final theirs = inDay(o.minuteOfDay);
+    if ((mine - theirs).abs() >= gap) continue;
+    final later = theirs + gap;
+    final earlier = theirs - gap;
+    final fitsLater = later < end;
+    final fitsEarlier = earlier >= wakeMinute;
+    final pick = mine >= theirs
+        ? (fitsLater ? later : (fitsEarlier ? earlier : null))
+        : (fitsEarlier ? earlier : (fitsLater ? later : null));
+    return SpacingConflict(other: o, hours: hours, suggestedMinute: pick == null ? null : pick % (24 * 60));
   }
   return null;
 }

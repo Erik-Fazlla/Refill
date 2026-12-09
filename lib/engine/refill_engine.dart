@@ -109,7 +109,9 @@ class RefillEngine {
       supplements: todays,
       bottles: await repo.bottles(),
       notifying: notifyingCheckpoints(plan: plan, settings: s, isToday: true, consumedMl: consumed, shownToday: shown),
-      skippedToday: skippedReminders(settings: s, logicalDay: day, now: now, shown: shown),
+      skippedToday: s.remindersEnabled && await repo.remindersTracked(day)
+          ? skippedReminders(settings: s, logicalDay: day, now: now, shown: shown)
+          : 0,
     );
   }
 

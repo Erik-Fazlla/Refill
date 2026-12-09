@@ -97,6 +97,7 @@ class BackupCodec {
         await db.delete(db.bottles).go();
         await db.delete(db.settingsTable).go();
         await db.delete(db.notificationLogs).go();
+        await db.delete(db.reminderEvents).go();
         await db.batch((b) {
           b.insertAll(db.settingsTable, [
             for (final r in data.rows('settings')) SettingsRow.fromJson(_settingsDefaults(r)),

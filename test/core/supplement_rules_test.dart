@@ -51,4 +51,12 @@ void main() {
     expect(timingLabel(SupplementTiming.any), isNull);
     expect(timingLabel(SupplementTiming.withFood), 'with food');
   });
+
+  test('times after midnight count as late in the day', () {
+    // Wake 07:00: 01:00 is two hours after 23:00, not 22 hours before it.
+    final a = sup(1, 60, apartFrom: 2, hours: 3);
+    final c = spacingConflict(a, [a, sup(2, 23 * 60)], wakeMinute: 420)!;
+    expect(c.suggestedMinute, 2 * 60);
+    expect(spacingConflict(a, [a, sup(2, 23 * 60)]), isNull);
+  });
 }
