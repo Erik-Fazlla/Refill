@@ -227,4 +227,41 @@ void main() {
     expect(snap.consumedMl, 0);
     expect(snap.bottleLevel, 1.0);
   });
+
+  group('pill stock', () {
+    Future<int> addSup(int? stock, {int warnAt = 7}) => repo.addSupplement(
+        name: 'Vitamin D', dose: '1', minuteOfDay: 540, weekdays: {1, 2, 3, 4, 5, 6, 7}, stock: stock, warnAt: warnAt);
+    Future<int?> stockOf(int id) async => (await repo.supplementById(id))!.stock;
+
+    test('taken from the notification counts down once, even tapped twice', () async {
+      final id = await addSup(20);
+      await engine.handleAction(payload(kind: NotificationKind.supplement, sups: [id]), ReminderAction.taken);
+      await engine.handleAction(payload(kind: NotificationKind.supplement, sups: [id]), ReminderAction.taken);
+      expect(await stockOf(id), 19);
+    });
+
+    test('crossing the warning shows one alert', () async {
+      final id = await addSup(8);
+      await engine.markSupplement(id, SupplementStatus.taken);
+      expect(await stockOf(id), 7);
+      expect(scheduler.stockAlerts, ['Vitamin D: 7']);
+    });
+
+    test('marking taken twice in the app counts once', () async {
+      final id = await addSup(20);
+      await engine.markSupplement(id, SupplementStatus.taken);
+      await engine.markSupplement(id, SupplementStatus.taken);
+      expect(await stockOf(id), 19);
+    });
+
+    test('skip and untracked supplements leave stock alone', () async {
+      final tracked = await addSup(20);
+      final untracked = await addSup(null);
+      await engine.handleAction(payload(kind: NotificationKind.supplement, sups: [tracked]), ReminderAction.skip);
+      await engine.markSupplement(untracked, SupplementStatus.taken);
+      expect(await stockOf(tracked), 20);
+      expect(await stockOf(untracked), isNull);
+      expect(scheduler.stockAlerts, isEmpty);
+    });
+  });
 }

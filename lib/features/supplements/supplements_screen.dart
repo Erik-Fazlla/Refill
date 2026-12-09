@@ -27,6 +27,13 @@ class SupplementsScreen extends StatelessWidget {
                     ListTile(
                       title: Text(sup.name),
                       subtitle: Text('${sup.dose} · ${minuteLabel(sup.minuteOfDay)} · ${weekdaysLabel(sup.weekdays)}'),
+                      trailing: sup.stock == null
+                          ? null
+                          : Text('${sup.stock} left',
+                              style: TextStyle(
+                                color: sup.lowStock ? Theme.of(context).colorScheme.error : context.colors.muted,
+                                fontWeight: sup.lowStock ? FontWeight.w600 : null,
+                              )),
                       onTap: () => editSupplement(context, sup),
                     ),
                 ]),
@@ -42,6 +49,8 @@ Future<void> editSupplement(BuildContext context, SupplementSpec? existing) {
   final dose = TextEditingController(text: existing?.dose ?? '');
   var minute = existing?.minuteOfDay ?? 540;
   final days = {...(existing?.weekdays ?? const {1, 2, 3, 4, 5, 6, 7})};
+  final stock = TextEditingController(text: existing?.stock?.toString() ?? '');
+  final warnAt = TextEditingController(text: '${existing?.warnAt ?? 7}');
   String? error;
 
   Future<void> done(BuildContext sheet) async {
@@ -85,6 +94,33 @@ Future<void> editSupplement(BuildContext context, SupplementSpec? existing) {
                 onSelected: (on) => setState(() => on ? days.add(d) : days.remove(d)),
               ),
           ]),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: TextField(
+                key: const Key('stock'),
+                controller: stock,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Pills left', hintText: 'Leave empty to not track'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 88,
+              child: TextField(
+                key: const Key('warnAt'),
+                controller: warnAt,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Warn at'),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                final pack = await askNumber(sheet, title: 'Pills in the new pack', suffix: 'pills', initial: 30);
+                if (pack != null) setState(() => stock.text = '${(int.tryParse(stock.text) ?? 0) + pack}');
+              },
+              child: const Text('+ New pack'),
+            ),
+          ]),
           const SizedBox(height: 16),
           Row(children: [
             if (existing != null)
@@ -103,12 +139,25 @@ Future<void> editSupplement(BuildContext context, SupplementSpec? existing) {
                   return;
                 }
                 final weekdays = days.isEmpty ? {1, 2, 3, 4, 5, 6, 7} : days;
+                final left = int.tryParse(stock.text.trim());
+                final warn = int.tryParse(warnAt.text.trim()) ?? 7;
                 if (existing == null) {
                   await services.repo.addSupplement(
-                      name: name.text.trim(), dose: dose.text.trim(), minuteOfDay: minute, weekdays: weekdays);
+                      name: name.text.trim(),
+                      dose: dose.text.trim(),
+                      minuteOfDay: minute,
+                      weekdays: weekdays,
+                      stock: left == null || left < 0 ? null : left,
+                      warnAt: warn < 0 ? 0 : warn);
                 } else {
                   await services.repo.updateSupplement(
-                      id: existing.id, name: name.text.trim(), dose: dose.text.trim(), minuteOfDay: minute, weekdays: weekdays);
+                      id: existing.id,
+                      name: name.text.trim(),
+                      dose: dose.text.trim(),
+                      minuteOfDay: minute,
+                      weekdays: weekdays,
+                      stock: left == null || left < 0 ? null : left,
+                      warnAt: warn < 0 ? 0 : warn);
                 }
                 if (sheet.mounted) await done(sheet);
               },

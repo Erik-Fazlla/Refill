@@ -1091,6 +1091,37 @@ class $SupplementsTable extends Supplements
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _stockMeta = const VerificationMeta('stock');
+  @override
+  late final GeneratedColumn<int> stock = GeneratedColumn<int>(
+    'stock',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _warnAtMeta = const VerificationMeta('warnAt');
+  @override
+  late final GeneratedColumn<int> warnAt = GeneratedColumn<int>(
+    'warn_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(7),
+  );
+  static const VerificationMeta _pillsPerDoseMeta = const VerificationMeta(
+    'pillsPerDose',
+  );
+  @override
+  late final GeneratedColumn<int> pillsPerDose = GeneratedColumn<int>(
+    'pills_per_dose',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1099,6 +1130,9 @@ class $SupplementsTable extends Supplements
     minuteOfDay,
     weekdaysMask,
     active,
+    stock,
+    warnAt,
+    pillsPerDose,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1159,6 +1193,27 @@ class $SupplementsTable extends Supplements
         active.isAcceptableOrUnknown(data['active']!, _activeMeta),
       );
     }
+    if (data.containsKey('stock')) {
+      context.handle(
+        _stockMeta,
+        stock.isAcceptableOrUnknown(data['stock']!, _stockMeta),
+      );
+    }
+    if (data.containsKey('warn_at')) {
+      context.handle(
+        _warnAtMeta,
+        warnAt.isAcceptableOrUnknown(data['warn_at']!, _warnAtMeta),
+      );
+    }
+    if (data.containsKey('pills_per_dose')) {
+      context.handle(
+        _pillsPerDoseMeta,
+        pillsPerDose.isAcceptableOrUnknown(
+          data['pills_per_dose']!,
+          _pillsPerDoseMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1192,6 +1247,18 @@ class $SupplementsTable extends Supplements
         DriftSqlType.bool,
         data['${effectivePrefix}active'],
       )!,
+      stock: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stock'],
+      ),
+      warnAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warn_at'],
+      )!,
+      pillsPerDose: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pills_per_dose'],
+      )!,
     );
   }
 
@@ -1208,6 +1275,11 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
   final int minuteOfDay;
   final int weekdaysMask;
   final bool active;
+
+  /// Pills left; null means stock is not tracked (v2).
+  final int? stock;
+  final int warnAt;
+  final int pillsPerDose;
   const SupplementRow({
     required this.id,
     required this.name,
@@ -1215,6 +1287,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
     required this.minuteOfDay,
     required this.weekdaysMask,
     required this.active,
+    this.stock,
+    required this.warnAt,
+    required this.pillsPerDose,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1225,6 +1300,11 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
     map['minute_of_day'] = Variable<int>(minuteOfDay);
     map['weekdays_mask'] = Variable<int>(weekdaysMask);
     map['active'] = Variable<bool>(active);
+    if (!nullToAbsent || stock != null) {
+      map['stock'] = Variable<int>(stock);
+    }
+    map['warn_at'] = Variable<int>(warnAt);
+    map['pills_per_dose'] = Variable<int>(pillsPerDose);
     return map;
   }
 
@@ -1236,6 +1316,11 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
       minuteOfDay: Value(minuteOfDay),
       weekdaysMask: Value(weekdaysMask),
       active: Value(active),
+      stock: stock == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stock),
+      warnAt: Value(warnAt),
+      pillsPerDose: Value(pillsPerDose),
     );
   }
 
@@ -1251,6 +1336,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
       minuteOfDay: serializer.fromJson<int>(json['minuteOfDay']),
       weekdaysMask: serializer.fromJson<int>(json['weekdaysMask']),
       active: serializer.fromJson<bool>(json['active']),
+      stock: serializer.fromJson<int?>(json['stock']),
+      warnAt: serializer.fromJson<int>(json['warnAt']),
+      pillsPerDose: serializer.fromJson<int>(json['pillsPerDose']),
     );
   }
   @override
@@ -1263,6 +1351,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
       'minuteOfDay': serializer.toJson<int>(minuteOfDay),
       'weekdaysMask': serializer.toJson<int>(weekdaysMask),
       'active': serializer.toJson<bool>(active),
+      'stock': serializer.toJson<int?>(stock),
+      'warnAt': serializer.toJson<int>(warnAt),
+      'pillsPerDose': serializer.toJson<int>(pillsPerDose),
     };
   }
 
@@ -1273,6 +1364,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
     int? minuteOfDay,
     int? weekdaysMask,
     bool? active,
+    Value<int?> stock = const Value.absent(),
+    int? warnAt,
+    int? pillsPerDose,
   }) => SupplementRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1280,6 +1374,9 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
     minuteOfDay: minuteOfDay ?? this.minuteOfDay,
     weekdaysMask: weekdaysMask ?? this.weekdaysMask,
     active: active ?? this.active,
+    stock: stock.present ? stock.value : this.stock,
+    warnAt: warnAt ?? this.warnAt,
+    pillsPerDose: pillsPerDose ?? this.pillsPerDose,
   );
   SupplementRow copyWithCompanion(SupplementsCompanion data) {
     return SupplementRow(
@@ -1293,6 +1390,11 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
           ? data.weekdaysMask.value
           : this.weekdaysMask,
       active: data.active.present ? data.active.value : this.active,
+      stock: data.stock.present ? data.stock.value : this.stock,
+      warnAt: data.warnAt.present ? data.warnAt.value : this.warnAt,
+      pillsPerDose: data.pillsPerDose.present
+          ? data.pillsPerDose.value
+          : this.pillsPerDose,
     );
   }
 
@@ -1304,14 +1406,26 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
           ..write('dose: $dose, ')
           ..write('minuteOfDay: $minuteOfDay, ')
           ..write('weekdaysMask: $weekdaysMask, ')
-          ..write('active: $active')
+          ..write('active: $active, ')
+          ..write('stock: $stock, ')
+          ..write('warnAt: $warnAt, ')
+          ..write('pillsPerDose: $pillsPerDose')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, dose, minuteOfDay, weekdaysMask, active);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    dose,
+    minuteOfDay,
+    weekdaysMask,
+    active,
+    stock,
+    warnAt,
+    pillsPerDose,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1321,7 +1435,10 @@ class SupplementRow extends DataClass implements Insertable<SupplementRow> {
           other.dose == this.dose &&
           other.minuteOfDay == this.minuteOfDay &&
           other.weekdaysMask == this.weekdaysMask &&
-          other.active == this.active);
+          other.active == this.active &&
+          other.stock == this.stock &&
+          other.warnAt == this.warnAt &&
+          other.pillsPerDose == this.pillsPerDose);
 }
 
 class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
@@ -1331,6 +1448,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
   final Value<int> minuteOfDay;
   final Value<int> weekdaysMask;
   final Value<bool> active;
+  final Value<int?> stock;
+  final Value<int> warnAt;
+  final Value<int> pillsPerDose;
   const SupplementsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1338,6 +1458,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     this.minuteOfDay = const Value.absent(),
     this.weekdaysMask = const Value.absent(),
     this.active = const Value.absent(),
+    this.stock = const Value.absent(),
+    this.warnAt = const Value.absent(),
+    this.pillsPerDose = const Value.absent(),
   });
   SupplementsCompanion.insert({
     this.id = const Value.absent(),
@@ -1346,6 +1469,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     required int minuteOfDay,
     required int weekdaysMask,
     this.active = const Value.absent(),
+    this.stock = const Value.absent(),
+    this.warnAt = const Value.absent(),
+    this.pillsPerDose = const Value.absent(),
   }) : name = Value(name),
        dose = Value(dose),
        minuteOfDay = Value(minuteOfDay),
@@ -1357,6 +1483,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     Expression<int>? minuteOfDay,
     Expression<int>? weekdaysMask,
     Expression<bool>? active,
+    Expression<int>? stock,
+    Expression<int>? warnAt,
+    Expression<int>? pillsPerDose,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1365,6 +1494,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
       if (minuteOfDay != null) 'minute_of_day': minuteOfDay,
       if (weekdaysMask != null) 'weekdays_mask': weekdaysMask,
       if (active != null) 'active': active,
+      if (stock != null) 'stock': stock,
+      if (warnAt != null) 'warn_at': warnAt,
+      if (pillsPerDose != null) 'pills_per_dose': pillsPerDose,
     });
   }
 
@@ -1375,6 +1507,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     Value<int>? minuteOfDay,
     Value<int>? weekdaysMask,
     Value<bool>? active,
+    Value<int?>? stock,
+    Value<int>? warnAt,
+    Value<int>? pillsPerDose,
   }) {
     return SupplementsCompanion(
       id: id ?? this.id,
@@ -1383,6 +1518,9 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
       minuteOfDay: minuteOfDay ?? this.minuteOfDay,
       weekdaysMask: weekdaysMask ?? this.weekdaysMask,
       active: active ?? this.active,
+      stock: stock ?? this.stock,
+      warnAt: warnAt ?? this.warnAt,
+      pillsPerDose: pillsPerDose ?? this.pillsPerDose,
     );
   }
 
@@ -1407,6 +1545,15 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
     if (active.present) {
       map['active'] = Variable<bool>(active.value);
     }
+    if (stock.present) {
+      map['stock'] = Variable<int>(stock.value);
+    }
+    if (warnAt.present) {
+      map['warn_at'] = Variable<int>(warnAt.value);
+    }
+    if (pillsPerDose.present) {
+      map['pills_per_dose'] = Variable<int>(pillsPerDose.value);
+    }
     return map;
   }
 
@@ -1418,7 +1565,10 @@ class SupplementsCompanion extends UpdateCompanion<SupplementRow> {
           ..write('dose: $dose, ')
           ..write('minuteOfDay: $minuteOfDay, ')
           ..write('weekdaysMask: $weekdaysMask, ')
-          ..write('active: $active')
+          ..write('active: $active, ')
+          ..write('stock: $stock, ')
+          ..write('warnAt: $warnAt, ')
+          ..write('pillsPerDose: $pillsPerDose')
           ..write(')'))
         .toString();
   }
@@ -2201,6 +2351,339 @@ class NotificationLogsCompanion extends UpdateCompanion<NotificationLogRow> {
   }
 }
 
+class $BottlesTable extends Bottles with TableInfo<$BottlesTable, BottleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BottlesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mlMeta = const VerificationMeta('ml');
+  @override
+  late final GeneratedColumn<int> ml = GeneratedColumn<int>(
+    'ml',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sortMeta = const VerificationMeta('sort');
+  @override
+  late final GeneratedColumn<int> sort = GeneratedColumn<int>(
+    'sort',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, ml, active, sort];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bottles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BottleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('ml')) {
+      context.handle(_mlMeta, ml.isAcceptableOrUnknown(data['ml']!, _mlMeta));
+    } else if (isInserting) {
+      context.missing(_mlMeta);
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('sort')) {
+      context.handle(
+        _sortMeta,
+        sort.isAcceptableOrUnknown(data['sort']!, _sortMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BottleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BottleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      ml: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ml'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active'],
+      )!,
+      sort: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort'],
+      )!,
+    );
+  }
+
+  @override
+  $BottlesTable createAlias(String alias) {
+    return $BottlesTable(attachedDatabase, alias);
+  }
+}
+
+class BottleRow extends DataClass implements Insertable<BottleRow> {
+  final int id;
+  final String name;
+  final int ml;
+  final bool active;
+  final int sort;
+  const BottleRow({
+    required this.id,
+    required this.name,
+    required this.ml,
+    required this.active,
+    required this.sort,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['ml'] = Variable<int>(ml);
+    map['active'] = Variable<bool>(active);
+    map['sort'] = Variable<int>(sort);
+    return map;
+  }
+
+  BottlesCompanion toCompanion(bool nullToAbsent) {
+    return BottlesCompanion(
+      id: Value(id),
+      name: Value(name),
+      ml: Value(ml),
+      active: Value(active),
+      sort: Value(sort),
+    );
+  }
+
+  factory BottleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BottleRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      ml: serializer.fromJson<int>(json['ml']),
+      active: serializer.fromJson<bool>(json['active']),
+      sort: serializer.fromJson<int>(json['sort']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'ml': serializer.toJson<int>(ml),
+      'active': serializer.toJson<bool>(active),
+      'sort': serializer.toJson<int>(sort),
+    };
+  }
+
+  BottleRow copyWith({
+    int? id,
+    String? name,
+    int? ml,
+    bool? active,
+    int? sort,
+  }) => BottleRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    ml: ml ?? this.ml,
+    active: active ?? this.active,
+    sort: sort ?? this.sort,
+  );
+  BottleRow copyWithCompanion(BottlesCompanion data) {
+    return BottleRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      ml: data.ml.present ? data.ml.value : this.ml,
+      active: data.active.present ? data.active.value : this.active,
+      sort: data.sort.present ? data.sort.value : this.sort,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BottleRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('ml: $ml, ')
+          ..write('active: $active, ')
+          ..write('sort: $sort')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, ml, active, sort);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BottleRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.ml == this.ml &&
+          other.active == this.active &&
+          other.sort == this.sort);
+}
+
+class BottlesCompanion extends UpdateCompanion<BottleRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> ml;
+  final Value<bool> active;
+  final Value<int> sort;
+  const BottlesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.ml = const Value.absent(),
+    this.active = const Value.absent(),
+    this.sort = const Value.absent(),
+  });
+  BottlesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required int ml,
+    this.active = const Value.absent(),
+    this.sort = const Value.absent(),
+  }) : name = Value(name),
+       ml = Value(ml);
+  static Insertable<BottleRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? ml,
+    Expression<bool>? active,
+    Expression<int>? sort,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (ml != null) 'ml': ml,
+      if (active != null) 'active': active,
+      if (sort != null) 'sort': sort,
+    });
+  }
+
+  BottlesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? ml,
+    Value<bool>? active,
+    Value<int>? sort,
+  }) {
+    return BottlesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      ml: ml ?? this.ml,
+      active: active ?? this.active,
+      sort: sort ?? this.sort,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (ml.present) {
+      map['ml'] = Variable<int>(ml.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (sort.present) {
+      map['sort'] = Variable<int>(sort.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BottlesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('ml: $ml, ')
+          ..write('active: $active, ')
+          ..write('sort: $sort')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$RefillDatabase extends GeneratedDatabase {
   _$RefillDatabase(QueryExecutor e) : super(e);
   $RefillDatabaseManager get managers => $RefillDatabaseManager(this);
@@ -2211,6 +2694,7 @@ abstract class _$RefillDatabase extends GeneratedDatabase {
   late final $NotificationLogsTable notificationLogs = $NotificationLogsTable(
     this,
   );
+  late final $BottlesTable bottles = $BottlesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2221,6 +2705,7 @@ abstract class _$RefillDatabase extends GeneratedDatabase {
     supplements,
     supplementLogs,
     notificationLogs,
+    bottles,
   ];
 }
 
@@ -2771,6 +3256,9 @@ typedef $$SupplementsTableCreateCompanionBuilder =
       required int minuteOfDay,
       required int weekdaysMask,
       Value<bool> active,
+      Value<int?> stock,
+      Value<int> warnAt,
+      Value<int> pillsPerDose,
     });
 typedef $$SupplementsTableUpdateCompanionBuilder =
     SupplementsCompanion Function({
@@ -2780,6 +3268,9 @@ typedef $$SupplementsTableUpdateCompanionBuilder =
       Value<int> minuteOfDay,
       Value<int> weekdaysMask,
       Value<bool> active,
+      Value<int?> stock,
+      Value<int> warnAt,
+      Value<int> pillsPerDose,
     });
 
 final class $$SupplementsTableReferences
@@ -2842,6 +3333,21 @@ class $$SupplementsTableFilterComposer
 
   ColumnFilters<bool> get active => $composableBuilder(
     column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stock => $composableBuilder(
+    column: $table.stock,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warnAt => $composableBuilder(
+    column: $table.warnAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pillsPerDose => $composableBuilder(
+    column: $table.pillsPerDose,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2909,6 +3415,21 @@ class $$SupplementsTableOrderingComposer
     column: $table.active,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get stock => $composableBuilder(
+    column: $table.stock,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warnAt => $composableBuilder(
+    column: $table.warnAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pillsPerDose => $composableBuilder(
+    column: $table.pillsPerDose,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SupplementsTableAnnotationComposer
@@ -2941,6 +3462,17 @@ class $$SupplementsTableAnnotationComposer
 
   GeneratedColumn<bool> get active =>
       $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<int> get stock =>
+      $composableBuilder(column: $table.stock, builder: (column) => column);
+
+  GeneratedColumn<int> get warnAt =>
+      $composableBuilder(column: $table.warnAt, builder: (column) => column);
+
+  GeneratedColumn<int> get pillsPerDose => $composableBuilder(
+    column: $table.pillsPerDose,
+    builder: (column) => column,
+  );
 
   Expression<T> supplementLogsRefs<T extends Object>(
     Expression<T> Function($$SupplementLogsTableAnnotationComposer a) f,
@@ -3002,6 +3534,9 @@ class $$SupplementsTableTableManager
                 Value<int> minuteOfDay = const Value.absent(),
                 Value<int> weekdaysMask = const Value.absent(),
                 Value<bool> active = const Value.absent(),
+                Value<int?> stock = const Value.absent(),
+                Value<int> warnAt = const Value.absent(),
+                Value<int> pillsPerDose = const Value.absent(),
               }) => SupplementsCompanion(
                 id: id,
                 name: name,
@@ -3009,6 +3544,9 @@ class $$SupplementsTableTableManager
                 minuteOfDay: minuteOfDay,
                 weekdaysMask: weekdaysMask,
                 active: active,
+                stock: stock,
+                warnAt: warnAt,
+                pillsPerDose: pillsPerDose,
               ),
           createCompanionCallback:
               ({
@@ -3018,6 +3556,9 @@ class $$SupplementsTableTableManager
                 required int minuteOfDay,
                 required int weekdaysMask,
                 Value<bool> active = const Value.absent(),
+                Value<int?> stock = const Value.absent(),
+                Value<int> warnAt = const Value.absent(),
+                Value<int> pillsPerDose = const Value.absent(),
               }) => SupplementsCompanion.insert(
                 id: id,
                 name: name,
@@ -3025,6 +3566,9 @@ class $$SupplementsTableTableManager
                 minuteOfDay: minuteOfDay,
                 weekdaysMask: weekdaysMask,
                 active: active,
+                stock: stock,
+                warnAt: warnAt,
+                pillsPerDose: pillsPerDose,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3651,6 +4195,206 @@ typedef $$NotificationLogsTableProcessedTableManager =
       NotificationLogRow,
       PrefetchHooks Function()
     >;
+typedef $$BottlesTableCreateCompanionBuilder =
+    BottlesCompanion Function({
+      Value<int> id,
+      required String name,
+      required int ml,
+      Value<bool> active,
+      Value<int> sort,
+    });
+typedef $$BottlesTableUpdateCompanionBuilder =
+    BottlesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> ml,
+      Value<bool> active,
+      Value<int> sort,
+    });
+
+class $$BottlesTableFilterComposer
+    extends Composer<_$RefillDatabase, $BottlesTable> {
+  $$BottlesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ml => $composableBuilder(
+    column: $table.ml,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BottlesTableOrderingComposer
+    extends Composer<_$RefillDatabase, $BottlesTable> {
+  $$BottlesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ml => $composableBuilder(
+    column: $table.ml,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BottlesTableAnnotationComposer
+    extends Composer<_$RefillDatabase, $BottlesTable> {
+  $$BottlesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get ml =>
+      $composableBuilder(column: $table.ml, builder: (column) => column);
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<int> get sort =>
+      $composableBuilder(column: $table.sort, builder: (column) => column);
+}
+
+class $$BottlesTableTableManager
+    extends
+        RootTableManager<
+          _$RefillDatabase,
+          $BottlesTable,
+          BottleRow,
+          $$BottlesTableFilterComposer,
+          $$BottlesTableOrderingComposer,
+          $$BottlesTableAnnotationComposer,
+          $$BottlesTableCreateCompanionBuilder,
+          $$BottlesTableUpdateCompanionBuilder,
+          (
+            BottleRow,
+            BaseReferences<_$RefillDatabase, $BottlesTable, BottleRow>,
+          ),
+          BottleRow,
+          PrefetchHooks Function()
+        > {
+  $$BottlesTableTableManager(_$RefillDatabase db, $BottlesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BottlesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BottlesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BottlesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> ml = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<int> sort = const Value.absent(),
+              }) => BottlesCompanion(
+                id: id,
+                name: name,
+                ml: ml,
+                active: active,
+                sort: sort,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required int ml,
+                Value<bool> active = const Value.absent(),
+                Value<int> sort = const Value.absent(),
+              }) => BottlesCompanion.insert(
+                id: id,
+                name: name,
+                ml: ml,
+                active: active,
+                sort: sort,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BottlesTable, BottleRow>(table),
+                  BaseReferences<_$RefillDatabase, $BottlesTable, BottleRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BottlesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$RefillDatabase,
+      $BottlesTable,
+      BottleRow,
+      $$BottlesTableFilterComposer,
+      $$BottlesTableOrderingComposer,
+      $$BottlesTableAnnotationComposer,
+      $$BottlesTableCreateCompanionBuilder,
+      $$BottlesTableUpdateCompanionBuilder,
+      (BottleRow, BaseReferences<_$RefillDatabase, $BottlesTable, BottleRow>),
+      BottleRow,
+      PrefetchHooks Function()
+    >;
 
 class $RefillDatabaseManager {
   final _$RefillDatabase _db;
@@ -3665,4 +4409,6 @@ class $RefillDatabaseManager {
       $$SupplementLogsTableTableManager(_db, _db.supplementLogs);
   $$NotificationLogsTableTableManager get notificationLogs =>
       $$NotificationLogsTableTableManager(_db, _db.notificationLogs);
+  $$BottlesTableTableManager get bottles =>
+      $$BottlesTableTableManager(_db, _db.bottles);
 }

@@ -79,13 +79,36 @@ class RefillRepository {
     required String dose,
     required int minuteOfDay,
     required Set<int> weekdays,
+    int? stock,
+    int warnAt = 7,
   }) =>
       (_db.update(_db.supplements)..where((t) => t.id.equals(id))).write(SupplementsCompanion(
         name: Value(name),
         dose: Value(dose),
         minuteOfDay: Value(minuteOfDay),
         weekdaysMask: Value(weekdaysToMask(weekdays)),
+        stock: Value(stock),
+        warnAt: Value(warnAt),
       ));
+
+  Future<void> setStock(int id, int? stock) =>
+      (_db.update(_db.supplements)..where((t) => t.id.equals(id))).write(SupplementsCompanion(stock: Value(stock)));
+
+  Future<SupplementSpec?> supplementById(int id) async {
+    final r = await (_db.select(_db.supplements)..where((t) => t.id.equals(id))).getSingleOrNull();
+    return r == null ? null : _spec(r);
+  }
+
+  SupplementSpec _spec(SupplementRow r) => SupplementSpec(
+        id: r.id,
+        name: r.name,
+        dose: r.dose,
+        minuteOfDay: r.minuteOfDay,
+        weekdays: maskToWeekdays(r.weekdaysMask),
+        stock: r.stock,
+        warnAt: r.warnAt,
+        pillsPerDose: r.pillsPerDose,
+      );
 
   Future<void> addIntake({
     required DateTime logicalDay,
@@ -133,12 +156,16 @@ class RefillRepository {
     required String dose,
     required int minuteOfDay,
     required Set<int> weekdays,
+    int? stock,
+    int warnAt = 7,
   }) =>
       _db.into(_db.supplements).insert(SupplementsCompanion.insert(
             name: name,
             dose: dose,
             minuteOfDay: minuteOfDay,
             weekdaysMask: weekdaysToMask(weekdays),
+            stock: Value(stock),
+            warnAt: Value(warnAt),
           ));
 
   Future<void> setSupplementActive(int id, {required bool active}) =>
@@ -150,16 +177,7 @@ class RefillRepository {
           ..where((t) => t.active.equals(true))
           ..orderBy([(t) => OrderingTerm.asc(t.id)]))
         .get();
-    return [
-      for (final r in rows)
-        SupplementSpec(
-          id: r.id,
-          name: r.name,
-          dose: r.dose,
-          minuteOfDay: r.minuteOfDay,
-          weekdays: maskToWeekdays(r.weekdaysMask),
-        ),
-    ];
+    return [for (final r in rows) _spec(r)];
   }
 
   Future<void> logSupplement({

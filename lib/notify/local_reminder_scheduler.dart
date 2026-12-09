@@ -1,6 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/models.dart';
 import '../data/database.dart';
 import '../data/database_file.dart';
 import '../data/refill_repository.dart';
@@ -99,6 +100,14 @@ class LocalReminderScheduler implements ReminderScheduler {
         goalReachedId,
         'Goal reached',
         'You hit your water goal for today.',
+        details(const []),
+      );
+
+  @override
+  Future<void> showStockAlert(SupplementSpec supplement, int left) => _plugin.show(
+        stockAlertIdBase + supplement.id % 30,
+        left == 0 ? '${supplement.name}: none left' : '${supplement.name}: $left left',
+        left == 0 ? 'Time to open a new pack.' : 'Time to buy a new pack.',
         details(const []),
       );
 

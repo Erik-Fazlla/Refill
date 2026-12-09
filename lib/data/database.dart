@@ -43,6 +43,20 @@ class Supplements extends Table {
   IntColumn get minuteOfDay => integer()();
   IntColumn get weekdaysMask => integer()();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
+  /// Pills left; null means stock is not tracked (v2).
+  IntColumn get stock => integer().nullable()();
+  IntColumn get warnAt => integer().withDefault(const Constant(7))();
+  IntColumn get pillsPerDose => integer().withDefault(const Constant(1))();
+}
+
+/// Named bottles; exactly one is active (v2).
+@DataClassName('BottleRow')
+class Bottles extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get ml => integer()();
+  BoolColumn get active => boolean().withDefault(const Constant(false))();
+  IntColumn get sort => integer().withDefault(const Constant(0))();
 }
 
 @DataClassName('SupplementLogRow')
@@ -65,10 +79,27 @@ class NotificationLogs extends Table {
   BoolColumn get nudged => boolean().withDefault(const Constant(false))();
 }
 
-@DriftDatabase(tables: [SettingsTable, IntakeEntries, Supplements, SupplementLogs, NotificationLogs])
+@DriftDatabase(tables: [SettingsTable, IntakeEntries, Supplements, SupplementLogs, NotificationLogs, Bottles])
 class RefillDatabase extends _$RefillDatabase {
   RefillDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(supplements, supplements.stock);
+            await m.addColumn(supplements, supplements.warnAt);
+            await m.addColumn(supplements, supplements.pillsPerDose);
+            await m.createTable(bottles);
+            final settings = await select(settingsTable).getSingleOrNull();
+            if (settings != null) {
+              await into(bottles).insert(BottlesCompanion.insert(
+                  name: 'My bottle', ml: settings.bottleMl, active: const Value(true)));
+            }
+          }
+        },
+      );
 }

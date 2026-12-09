@@ -1,3 +1,4 @@
+import '../core/models.dart';
 import '../notify/reminder_specs.dart';
 
 /// Executes reminder specs as OS notifications. Implemented by
@@ -8,4 +9,7 @@ abstract interface class ReminderScheduler {
 
   /// Show the once-a-day "goal reached" notification now.
   Future<void> showGoalReached();
+
+  /// "Vitamin D: 7 left" (or none left) after a take crossed a threshold.
+  Future<void> showStockAlert(SupplementSpec supplement, int left);
 }

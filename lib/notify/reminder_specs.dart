@@ -7,6 +7,9 @@ import '../core/planner.dart';
 
 const nudgeDelay = Duration(minutes: 20);
 const goalReachedId = 950;
+
+/// Low-stock alerts use 960..989 (one per supplement, id % 30).
+const stockAlertIdBase = 960;
 const testNotificationId = 999;
 
 enum ReminderAction {

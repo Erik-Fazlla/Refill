@@ -55,6 +55,9 @@ class SupplementSpec {
     required this.dose,
     required this.minuteOfDay,
     required this.weekdays,
+    this.stock,
+    this.warnAt = 7,
+    this.pillsPerDose = 1,
   });
 
   final int id;
@@ -62,6 +65,13 @@ class SupplementSpec {
   final String dose;
   final int minuteOfDay;
   final Set<int> weekdays;
+
+  /// Pills left; null when not tracked.
+  final int? stock;
+  final int warnAt;
+  final int pillsPerDose;
+
+  bool get lowStock => stock != null && stock! <= warnAt;
 }
 
 const everyDayMask = 127;

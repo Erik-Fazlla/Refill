@@ -1,3 +1,4 @@
+import '../core/stock.dart';
 import '../core/bottle.dart';
 import '../core/day_window.dart';
 import '../core/models.dart';
@@ -163,12 +164,14 @@ class RefillEngine {
     SupplementStatus status, {
     DateTime? logicalDay,
   }) async {
-    final ok = await _write((s, now) => repo.logSupplement(
-          supplementId: supplementId,
-          logicalDay: logicalDay ?? logicalDayFor(now, s.wakeMinute),
-          status: status,
-          at: now,
-        ));
+    final alerts = <(SupplementSpec, int)>[];
+    final ok = await _write((s, now) => repo.transaction(() async {
+          final day = logicalDay ?? logicalDayFor(now, s.wakeMinute);
+          final already = (await repo.doneSupplementIds(day)).contains(supplementId);
+          await repo.logSupplement(supplementId: supplementId, logicalDay: day, status: status, at: now);
+          if (status == SupplementStatus.taken && !already) await _takeStock(supplementId, alerts);
+        }));
+    await _showStockAlerts(alerts);
     return ok ? replan() : null;
   }
 
@@ -177,6 +180,7 @@ class RefillEngine {
   Future<void> handleAction(ReminderPayload payload, ReminderAction action) async {
     if (action == ReminderAction.later) return;
     final day = dayFromKey(payload.dayKey);
+    final alerts = <(SupplementSpec, int)>[];
     final ok = await _write((s, now) => repo.transaction(() async {
           final first = await repo.claimAnswer(
             kind: payload.kind,
@@ -199,12 +203,34 @@ class RefillEngine {
               for (final id in payload.supplementIds) {
                 if (done.contains(id)) continue;
                 await repo.logSupplement(supplementId: id, logicalDay: day, status: status, at: now);
+                if (status == SupplementStatus.taken) await _takeStock(id, alerts);
               }
             case ReminderAction.later:
               break;
           }
         }));
+    await _showStockAlerts(alerts);
     if (ok) await replan();
+  }
+
+  /// Count one dose off the stock; remember a threshold alert to show after
+  /// the transaction commits.
+  Future<void> _takeStock(int supplementId, List<(SupplementSpec, int)> alerts) async {
+    final sup = await repo.supplementById(supplementId);
+    if (sup == null || sup.stock == null) return;
+    final r = applyTake(stock: sup.stock, perDose: sup.pillsPerDose, warnAt: sup.warnAt);
+    await repo.setStock(supplementId, r.stock);
+    if (r.alert != StockAlert.none) alerts.add((sup, r.stock!));
+  }
+
+  Future<void> _showStockAlerts(List<(SupplementSpec, int)> alerts) async {
+    for (final (sup, left) in alerts) {
+      try {
+        await scheduler.showStockAlert(sup, left);
+      } catch (_) {
+        // A failed alert must not undo or block the logged dose.
+      }
+    }
   }
 
   Future<void> _writeBottle(RefillSettings s, DateTime now, BottleAnswer answer, DateTime? logicalDay) async {

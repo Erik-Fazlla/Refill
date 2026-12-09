@@ -1,3 +1,4 @@
+import 'package:refill/core/models.dart';
 import 'package:refill/engine/reminder_scheduler.dart';
 import 'package:refill/notify/reminder_specs.dart';
 
@@ -22,4 +23,10 @@ class FakeScheduler implements ReminderScheduler {
 
   @override
   Future<void> showGoalReached() async => goalReachedShown++;
+
+  final stockAlerts = <String>[];
+
+  @override
+  Future<void> showStockAlert(SupplementSpec supplement, int left) async =>
+      stockAlerts.add('${supplement.name}: $left');
 }
