@@ -28,6 +28,9 @@ abstract interface class PlatformServices {
 
   /// Let the user pick a backup file; its text, or null if cancelled.
   Future<String?> pickBackupFile();
+
+  /// Save [bytes] as [fileName] in the temp folder and share it (printable marks).
+  Future<void> shareImage(String fileName, Uint8List bytes);
 }
 
 class DevicePlatformServices implements PlatformServices {
@@ -87,5 +90,17 @@ class DevicePlatformServices implements PlatformServices {
     final file = await FilePicker.pickFile(dialogTitle: 'Choose a Refill backup');
     if (file == null) return null;
     return utf8.decode(await file.readAsBytes(), allowMalformed: true);
+  }
+
+  @override
+  Future<void> shareImage(String fileName, Uint8List bytes) async {
+    final file = File(p.join((await getTemporaryDirectory()).path, fileName));
+    await file.writeAsBytes(bytes);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'image/png')],
+        subject: 'Refill time marks',
+      ),
+    );
   }
 }

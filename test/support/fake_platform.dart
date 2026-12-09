@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:refill/notify/platform_services.dart';
 
 class FakePlatform implements PlatformServices {
@@ -38,4 +40,8 @@ class FakePlatform implements PlatformServices {
   Future<void> shareBackup(String fileName, String content) async => shared[fileName] = content;
   @override
   Future<String?> pickBackupFile() async => pickResult;
+
+  final images = <String, Uint8List>{};
+  @override
+  Future<void> shareImage(String fileName, Uint8List bytes) async => images[fileName] = bytes;
 }

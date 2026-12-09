@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/loader.dart';
 import '../../ui/theme.dart';
+import '../marks/marks_screen.dart';
 import 'backup_tiles.dart';
 import 'bottle_sheet.dart';
 
@@ -160,6 +161,12 @@ class _SettingsView extends StatelessWidget {
               leading: const Icon(Icons.add),
               title: const Text('Add bottle'),
               onTap: () => editBottle(context, null, canDelete: false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.schedule),
+              title: const Text('Time marks'),
+              subtitle: const Text('When to be down to each line; print them for your bottle'),
+              onTap: () => openTimeMarks(context),
             ),
           ],
         ),

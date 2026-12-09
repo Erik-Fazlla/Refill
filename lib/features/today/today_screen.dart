@@ -7,6 +7,7 @@ import '../../core/labels.dart';
 import '../../core/models.dart';
 import '../../engine/refill_engine.dart';
 import '../../ui/bottle_gauge.dart';
+import '../marks/marks_screen.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/loader.dart';
 import '../../ui/theme.dart';
@@ -92,11 +93,15 @@ class _TodayView extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  BottleGauge(
-                    level: snap.bottleLevel,
-                    targetLevel: next?.targetLevel,
-                    width: 96,
-                    height: _bottleHeight,
+                  GestureDetector(
+                    key: const Key('openMarks'),
+                    onTap: () => openTimeMarks(context),
+                    child: BottleGauge(
+                      level: snap.bottleLevel,
+                      targetLevel: next?.targetLevel,
+                      width: 96,
+                      height: _bottleHeight,
+                    ),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
