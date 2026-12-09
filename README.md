@@ -1,17 +1,77 @@
-# refill
+# Refill
 
-A new Flutter project.
+**A water and supplement reminder that tracks your bottle, not every glass.**
 
-## Getting Started
+Most water trackers fail for two reasons: logging every glass is tedious, and the reminders turn into noise you end up muting. Refill asks one question instead: *how full is your bottle?* You set your bottle size and daily goal once. Refill plans the day as checkpoints, one every half bottle, and answers right from the notification (**Empty**, **½**, **Later**) reshape the rest of the plan. You get fewer reminders when you are ahead and tighter ones when you fall behind.
 
-This project is a starting point for a Flutter application.
+Fully offline: no account, no server, no ads. Built with Flutter, Android first.
 
-A few resources to get you started if this is your first Flutter project:
+<p align="center">
+  <img src="docs/screenshots/today.png" width="280" alt="Today screen: bottle gauge, next checkpoint and quick actions">
+</p>
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Features
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Bottle-based tracking.** Checkpoints every half bottle across your waking hours, laid out from your goal, wake time and bedtime.
+- **Answer from the notification.** Empty, ½ or Later, without opening the app. The plan replans after every answer.
+- **Adaptive reminders.** One nudge if you ignore a reminder, then quiet until the next checkpoint. Pause for the rest of the day with one tap.
+- **Quick add.** Glass 250 ml, coffee 200 ml or a custom amount, plus a "how full is it now?" check at the end of the day.
+- **Supplements.** Name, dose, time and days of the week. Reminders merge with nearby water checkpoints so you are not pinged twice.
+- **Pill counts.** Taking a dose counts down the pack, with a notification when stock runs low and when it runs out.
+- **Multiple bottles.** Keep a home bottle and a work bottle and switch between them on Today.
+- **Home-screen widget.** Today's total, the next checkpoint and two buttons that log water without opening the app.
+- **Backup and restore.** Export everything to a JSON file (Drive, email, anywhere) and restore it on a new phone.
+- **History.** 7- and 30-day charts, daily average and goal streak.
+- **Reliable on Xiaomi.** Built-in checks for notification permission, exact alarms, autostart and battery restrictions.
+
+## Architecture
+
+```
+lib/
+  core/      pure Dart: planner, day window, bottle maths, pill stock, history
+  data/      drift (SQLite) database, repository, backup codec
+  engine/    RefillEngine: the single write path (write → replan → schedule)
+  notify/    flutter_local_notifications scheduler, background action handler
+  widget/    home-screen widget sync and background callback
+  features/  onboarding, today, supplements, history, settings
+  ui/        theme, bottle gauge, shared dialogs
+```
+
+- **One write path.** Every change, from the app, a notification button or the widget, goes through `RefillEngine`. It writes to the database, rebuilds the day's plan with the pure planner, then reschedules notifications and refreshes the widget.
+- **Pure planner.** `core/` has no Flutter or plugin imports, so the scheduling rules are plain unit tests with an injected clock.
+- **Background isolates.** Notification and widget buttons run in a background isolate that opens the same SQLite file (WAL mode, busy timeout) and runs the same engine, so they work with the app closed.
+- **Schema migrations.** drift with a tested v1 → v2 migration that keeps existing data.
+
+The design specs and implementation plans are in [`docs/`](docs/).
+
+## Tests
+
+130 tests across 22 files: planner rules, engine replanning, database migration, backup round-trips, stock alerts, the widget's background callback, and widget tests for every screen.
+
+```powershell
+flutter test
+flutter analyze
+```
+
+## Build
+
+Requires Flutter 3.44 or newer and the Android SDK.
+
+```powershell
+flutter pub get
+flutter build apk --release
+```
+
+The APK lands in `build/app/outputs/flutter-apk/app-release.apk`. A ready-built APK is attached to each [release](https://github.com/Erik-Fazlla/refill/releases).
+
+To regenerate the drift database code after changing tables:
+
+```powershell
+dart run build_runner build
+```
+
+## Licence
+
+Code: [MIT](LICENSE). Font: [Inter](https://rsms.me/inter/), SIL Open Font License 1.1 ([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)).
+
+Refill is a habit tool, not medical advice. Ask a doctor about how much water or which supplements are right for you.
