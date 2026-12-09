@@ -28,4 +28,12 @@ class FakePlatform implements PlatformServices {
   Future<void> openBatterySettings() async => calls.add('openBatterySettings');
   @override
   Future<void> sendTestNotification() async => calls.add('test');
+
+  final shared = <String, String>{};
+  String? pickResult;
+
+  @override
+  Future<void> shareBackup(String fileName, String content) async => shared[fileName] = content;
+  @override
+  Future<String?> pickBackupFile() async => pickResult;
 }

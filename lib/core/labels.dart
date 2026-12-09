@@ -38,3 +38,8 @@ String weekdaysLabel(Set<int> days) {
 
 /// A common guide: about 33 ml per kg of body weight, rounded to 50 ml.
 int suggestGoalMl(int weightKg) => (weightKg * 33 / 50).round() * 50;
+
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// "9 Dec 2026".
+String shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';

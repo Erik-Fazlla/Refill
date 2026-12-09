@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/loader.dart';
 import '../../ui/theme.dart';
+import 'backup_tiles.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -113,6 +114,8 @@ class _SettingsView extends StatelessWidget {
       ),
       header('Reliability'),
       const _ReliabilityTiles(),
+      header('Backup'),
+      const BackupTiles(),
     ]);
   }
 }

@@ -1,3 +1,10 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -14,6 +21,13 @@ abstract interface class PlatformServices {
   Future<void> openAutostart();
   Future<void> openBatterySettings();
   Future<void> sendTestNotification();
+
+  /// Save [content] as [fileName] in the app's temp folder and open the
+  /// system share sheet for it (backup export).
+  Future<void> shareBackup(String fileName, String content);
+
+  /// Let the user pick a backup file; its text, or null if cancelled.
+  Future<String?> pickBackupFile();
 }
 
 class DevicePlatformServices implements PlatformServices {
@@ -60,4 +74,18 @@ class DevicePlatformServices implements PlatformServices {
         'Reminders work on this phone.',
         LocalReminderScheduler.details(const []),
       );
+
+  @override
+  Future<void> shareBackup(String fileName, String content) async {
+    final file = File(p.join((await getTemporaryDirectory()).path, fileName));
+    await file.writeAsString(content);
+    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], subject: 'Refill backup'));
+  }
+
+  @override
+  Future<String?> pickBackupFile() async {
+    final file = await FilePicker.pickFile(dialogTitle: 'Choose a Refill backup');
+    if (file == null) return null;
+    return utf8.decode(await file.readAsBytes(), allowMalformed: true);
+  }
 }

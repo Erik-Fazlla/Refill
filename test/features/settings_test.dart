@@ -46,4 +46,42 @@ void main() {
     await settle(tester);
     expect(h.platform.calls, containsAll(['test', 'openAutostart']));
   });
+
+  testWidgets('backup: export shares a file, restore asks then replaces', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final h = AppHarness();
+    addTearDown(h.dispose);
+    final day = DateTime(2026, 12, 8);
+    await tester.runAsync(() async {
+      await h.repo.saveSettings(const RefillSettings(bottleMl: 750, goalMl: 2000, wakeMinute: 420, sleepMinute: 1380));
+      await h.repo.addIntake(logicalDay: day, at: DateTime(2026, 12, 8, 9), ml: 300, source: IntakeSource.quick);
+    });
+    await tester.pumpWidget(AppScope(
+      services: h.services,
+      child: MaterialApp(theme: buildTheme(Brightness.light), home: const Scaffold(body: SettingsScreen())),
+    ));
+    await settle(tester);
+
+    await tester.tap(find.text('Export backup'));
+    await settle(tester);
+    expect(h.platform.shared.keys.single, startsWith('refill-backup-'));
+    final text = h.platform.shared.values.single;
+
+    await tester.runAsync(() => h.repo.addIntake(
+        logicalDay: day, at: DateTime(2026, 12, 8, 10), ml: 700, source: IntakeSource.quick));
+    h.platform.pickResult = text;
+    await tester.tap(find.text('Restore from backup'));
+    await settle(tester);
+    expect(find.textContaining('1 water entries from 8 Dec 2026'), findsOneWidget);
+    await tester.tap(find.text('Replace'));
+    await settle(tester);
+    expect(await tester.runAsync(() => h.repo.consumedMl(day)), 300);
+
+    h.platform.pickResult = 'not json';
+    await tester.tap(find.text('Restore from backup'));
+    await settle(tester);
+    expect(find.text('This file is not a Refill backup.'), findsOneWidget);
+  });
 }

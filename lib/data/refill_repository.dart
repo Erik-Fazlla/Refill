@@ -2,12 +2,15 @@ import 'package:drift/drift.dart';
 
 import '../core/day_window.dart';
 import '../core/models.dart';
+import 'backup.dart';
 import 'database.dart';
 
 class RefillRepository {
   RefillRepository(this._db);
 
   final RefillDatabase _db;
+
+  BackupCodec get backup => BackupCodec(_db);
 
   Future<RefillSettings?> loadSettings() async {
     final row = await (_db.select(_db.settingsTable)..where((t) => t.id.equals(1)))
