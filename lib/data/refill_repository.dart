@@ -94,6 +94,15 @@ class RefillRepository {
     return true;
   }
 
+  /// Reminders answered "Later" that were scheduled after [since], as
+  /// (scheduled time, [ReminderPayload.nudgeRef]).
+  Future<List<(DateTime, int)>> snoozedSince(DateTime since) async {
+    final rows = await (_db.select(
+      _db.notificationLogs,
+    )..where((t) => t.kind.equalsValue(NotificationKind.nudge) & t.scheduledAt.isBiggerThanValue(since))).get();
+    return [for (final r in rows) (r.scheduledAt, r.refId ?? 0)];
+  }
+
   /// Total ml per logical day (keyed by [dayKey]) from [from] to [to] inclusive.
   Future<Map<int, int>> dailyTotals(DateTime from, DateTime to) async {
     final rows = await (_db.select(
@@ -187,10 +196,12 @@ class RefillRepository {
     return row?.at;
   }
 
-  Future<double> bottleLevel(DateTime logicalDay) async {
+  /// The latest bottle level on [logicalDay], or the one known at [asOf].
+  Future<double> bottleLevel(DateTime logicalDay, {DateTime? asOf}) async {
     final row =
         await (_db.select(_db.intakeEntries)
               ..where((t) => t.logicalDay.equals(dayKey(logicalDay)) & t.bottleLevelAfter.isNotNull())
+              ..where((t) => asOf == null ? const Constant(true) : t.at.isSmallerOrEqualValue(asOf))
               ..orderBy([(t) => OrderingTerm.desc(t.at), (t) => OrderingTerm.desc(t.id)])
               ..limit(1))
             .getSingleOrNull();
@@ -358,11 +369,24 @@ class RefillRepository {
           .isNotEmpty;
 
   /// Water reminders that fired on [logicalDay] (as of the last replan).
-  Future<int> shownReminders(DateTime logicalDay) async {
+  Future<int> shownReminders(DateTime logicalDay) async => (await shownReminderTimes(logicalDay)).length;
+
+  Future<List<DateTime>> shownReminderTimes(DateTime logicalDay) async {
     final rows = await (_db.select(
       _db.reminderEvents,
     )..where((t) => t.dayKey.equals(dayKey(logicalDay)) & t.shown.equals(true))).get();
-    return rows.length;
+    return [for (final r in rows) r.at];
+  }
+
+  /// When something was last logged on [logicalDay]: a drink, a bottle
+  /// answer or a bottle switch.
+  Future<DateTime?> lastIntakeAt(DateTime logicalDay) async {
+    final max = _db.intakeEntries.at.max();
+    return (await (_db.selectOnly(_db.intakeEntries)
+              ..addColumns([max])
+              ..where(_db.intakeEntries.logicalDay.equals(dayKey(logicalDay))))
+            .getSingle())
+        .read(max);
   }
 
   Future<int> healthSyncedId() async =>

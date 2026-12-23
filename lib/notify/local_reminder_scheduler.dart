@@ -22,17 +22,15 @@ Future<void> refillActionInBackground(NotificationResponse response) async {
     final action = ReminderAction.fromId(response.actionId);
     if (payload == null || action == null || payload.dbPath.isEmpty) return;
     final scheduler = LocalReminderScheduler(FlutterLocalNotificationsPlugin(), dbPath: payload.dbPath);
-    if (action == ReminderAction.later) {
-      await scheduler.snooze(response.id, payload);
-      return;
-    }
+    if (action == ReminderAction.later) await scheduler.snooze(response.id, payload);
     final db = RefillDatabase(openRefillFile(payload.dbPath, background: false));
     try {
-      await runActionWithRetry(
-        RefillEngine(repo: RefillRepository(db), scheduler: scheduler, onReplanned: pushHomeWidget),
-        payload,
-        action,
-      );
+      final engine = RefillEngine(repo: RefillRepository(db), scheduler: scheduler, onReplanned: pushHomeWidget);
+      if (action == ReminderAction.later) {
+        await engine.recordLater(payload);
+      } else {
+        await runActionWithRetry(engine, payload, action);
+      }
     } finally {
       await db.close();
     }
@@ -116,8 +114,11 @@ class LocalReminderScheduler implements ReminderScheduler {
   /// "Later": the same reminder again after the snooze length, in the snooze
   /// id range, and without the pending nudge (Later replaces it).
   Future<void> snooze(int? id, ReminderPayload payload) async {
-    final nudge = id == null ? null : nudgeIdFor(id);
-    if (nudge != null) await _plugin.cancel(nudge);
+    // Matched by content: replans hand the same ids to other reminders.
+    for (final pending in await _plugin.pendingNotificationRequests()) {
+      final other = ReminderPayload.tryDecode(pending.payload);
+      if (other != null && other.isNudge && sameReminder(other, payload)) await _plugin.cancel(pending.id);
+    }
     await _schedule(
       ReminderSpec(
         id: snoozeIdFor(id ?? 990),

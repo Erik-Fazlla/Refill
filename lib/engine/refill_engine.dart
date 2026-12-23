@@ -28,11 +28,15 @@ class TodaySnapshot {
     required this.supplements,
     this.bottles = const [],
     this.notifying = const {},
+    this.missedShown = false,
     this.skippedToday = 0,
   });
 
   /// Checkpoints of [plan] that will notify; the rest are silent.
   final Set<int> notifying;
+
+  /// Whether the latest missed checkpoint of [plan] sent its reminder.
+  final bool missedShown;
 
   /// Reminders a fixed schedule would have sent today that Refill did not.
   final int skippedToday;
@@ -77,6 +81,8 @@ class RefillEngine {
     final done = await repo.doneSupplementIds(day);
     final consumed = await repo.consumedMl(day);
     final level = await repo.bottleLevel(day);
+    final window = DayWindow(logicalDay: day, wakeMinute: s.wakeMinute, sleepMinute: s.sleepMinute);
+    final anchor = await repo.lastIntakeAt(day) ?? window.reminderStart;
     final plan = buildPlan(
       PlanInput(
         settings: s,
@@ -86,9 +92,9 @@ class RefillEngine {
         bottleLevel: level,
         supplements: sups,
         doneSupplementIds: done,
+        anchor: anchor,
       ),
     );
-    final window = DayWindow(logicalDay: day, wakeMinute: s.wakeMinute, sleepMinute: s.sleepMinute);
     final todays = <TodaySupplement>[];
     for (final sup in sups) {
       final at = supplementFireTime(sup, window);
@@ -98,7 +104,8 @@ class RefillEngine {
     }
     todays.sort((a, b) => a.at.compareTo(b.at));
     await repo.markFiredReminders(now);
-    final shown = await repo.shownReminders(day);
+    final shownAt = await repo.shownReminderTimes(day);
+    final shown = shownAt.length;
     return TodaySnapshot(
       settings: s,
       logicalDay: day,
@@ -108,7 +115,15 @@ class RefillEngine {
       plan: plan,
       supplements: todays,
       bottles: await repo.bottles(),
-      notifying: notifyingCheckpoints(plan: plan, settings: s, isToday: true, consumedMl: consumed, shownToday: shown),
+      notifying: notifyingCheckpoints(
+        plan: plan,
+        settings: s,
+        isToday: true,
+        consumedMl: consumed,
+        shownToday: shown,
+        shownBeforePlan: shownAt.where((t) => !t.isAfter(anchor)).length,
+      ),
+      missedShown: plan.missed.isNotEmpty && shownAt.any((t) => t.isAtSameMomentAs(plan.missed.last.at)),
       skippedToday: s.remindersEnabled && await repo.remindersTracked(day)
           ? skippedReminders(settings: s, logicalDay: day, now: now, shown: shown)
           : 0,
@@ -149,18 +164,25 @@ class RefillEngine {
     final quiet = s.quietUntil;
     final todayOn = quiet == null || !snap.now.isBefore(quiet);
     final upcomingNotify = [for (final p in upcoming) notifyingCheckpoints(plan: p, settings: s, isToday: false)];
-    await scheduler.apply(
-      s.remindersEnabled
-          ? buildReminders(
-              today: todayOn ? snap.plan : null,
-              upcoming: upcoming,
-              settings: s,
-              supplements: {for (final x in sups) x.id: x},
-              todayNotify: snap.notifying,
-              upcomingNotify: upcomingNotify,
-            )
-          : const [],
-    );
+    final snoozed = await repo.snoozedSince(snap.now.subtract(nudgeDelay));
+    bool replacedByLater(ReminderPayload p) =>
+        p.isNudge && snoozed.any((x) => x.$1.isAtSameMomentAs(p.scheduledAt) && x.$2 == p.nudgeRef);
+    final specs = s.remindersEnabled
+        ? buildReminders(
+            today: todayOn ? snap.plan : null,
+            upcoming: upcoming,
+            settings: s,
+            supplements: {for (final x in sups) x.id: x},
+            todayNotify: snap.notifying,
+            upcomingNotify: upcomingNotify,
+            nudgeMissed: snap.missedShown,
+            now: snap.now,
+          )
+        : const <ReminderSpec>[];
+    await scheduler.apply([
+      for (final spec in specs)
+        if (!replacedByLater(spec.payload)) spec,
+    ]);
     // Remember which water reminders are out, so the next replan can tell
     // which of them fired (for the budget and the skipped count).
     await repo.recordScheduledReminders([
@@ -188,12 +210,49 @@ class RefillEngine {
     return ok ? replan() : null;
   }
 
+  /// First run: today's plan starts now with a full bottle, not at wake time.
+  Future<Plan?> startDay() async {
+    final ok = await _write(
+      (s, now) => repo.addIntake(
+        logicalDay: logicalDayFor(now, s.wakeMinute),
+        at: now,
+        ml: 0,
+        source: IntakeSource.bottle,
+        bottleLevelAfter: 1,
+      ),
+    );
+    return ok ? replan() : null;
+  }
+
   Future<Plan?> quickAdd(int ml) async {
     final ok = await _write(
       (s, now) =>
           repo.addIntake(logicalDay: logicalDayFor(now, s.wakeMinute), at: now, ml: ml, source: IntakeSource.quick),
     );
     return ok ? replan() : null;
+  }
+
+  /// A home-screen widget button. [tapId] is the tap's time in milliseconds:
+  /// the drink is logged at that time, and only once per id. The caller replans.
+  Future<void> logWidgetTap(int tapId, String action) async {
+    if (action != 'emptied' && action != 'glass') return;
+    final at = DateTime.fromMillisecondsSinceEpoch(tapId);
+    await _write(
+      (s, now) => repo.transaction(() async {
+        final first = await repo.claimAnswer(kind: NotificationKind.widget, refId: tapId, scheduledAt: at, at: now);
+        if (!first) return;
+        if (action == 'emptied') {
+          await _writeBottle(s, at, BottleAnswer.empty, null);
+        } else {
+          await repo.addIntake(
+            logicalDay: logicalDayFor(at, s.wakeMinute),
+            at: at,
+            ml: 250,
+            source: IntakeSource.quick,
+          );
+        }
+      }),
+    );
   }
 
   Future<Plan?> dayEndLevel(double reportedLevel, {DateTime? logicalDay}) async {
@@ -238,6 +297,14 @@ class RefillEngine {
     }
     return ok ? replan() : null;
   }
+
+  /// "Later" was pressed: replans must not bring this reminder's nudge back.
+  Future<void> recordLater(ReminderPayload payload) => repo.claimAnswer(
+    kind: NotificationKind.nudge,
+    refId: payload.nudgeRef,
+    scheduledAt: payload.scheduledAt,
+    at: _now(),
+  );
 
   /// A notification button. The dedupe claim and the write are one
   /// transaction; `later` is the scheduler's job and is ignored here.
@@ -317,7 +384,11 @@ class RefillEngine {
 
   Future<void> _writeBottle(RefillSettings s, DateTime now, BottleAnswer answer, DateTime? logicalDay) async {
     final day = logicalDay ?? logicalDayFor(now, s.wakeMinute);
-    final update = applyBottleAnswer(level: await repo.bottleLevel(day), answer: answer, bottleMl: s.bottleMl);
+    final update = applyBottleAnswer(
+      level: await repo.bottleLevel(day, asOf: now),
+      answer: answer,
+      bottleMl: s.bottleMl,
+    );
     await repo.addIntake(
       logicalDay: day,
       at: now,

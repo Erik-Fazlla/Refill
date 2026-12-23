@@ -39,7 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await s.repo.saveSettings(
       RefillSettings(bottleMl: _bottleMl, goalMl: _goalMl, wakeMinute: _wake, sleepMinute: _sleep),
     );
-    await s.engine.replan();
+    await s.engine.startDay();
     widget.onDone();
   }
 

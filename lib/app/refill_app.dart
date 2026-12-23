@@ -72,10 +72,7 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  Future<void> _onResume() async {
-    await _services!.engine.replan();
-    _services!.changed();
-  }
+  Future<void> _onResume() => _services!.refreshDay();
 
   void _onDayEnd() {
     final day = _services!.dayEndRequests.value;

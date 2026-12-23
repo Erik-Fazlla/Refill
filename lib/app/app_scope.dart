@@ -5,11 +5,25 @@ import '../engine/refill_engine.dart';
 import '../notify/platform_services.dart';
 
 class AppServices {
-  AppServices({required this.repo, required this.engine, required this.platform});
+  AppServices({required this.repo, required this.engine, required this.platform, this.logWidgetTaps});
 
   final RefillRepository repo;
   final RefillEngine engine;
   final PlatformServices platform;
+
+  /// Logs widget taps that are still queued.
+  final Future<void> Function()? logWidgetTaps;
+
+  /// App start and resume: catch up on widget taps, then replan.
+  Future<void> refreshDay() async {
+    try {
+      await logWidgetTaps?.call();
+    } catch (_) {
+      // They stay queued for the next start or resume.
+    }
+    await engine.replan();
+    changed();
+  }
 
   /// Bumped after every change; every [Loader] reloads.
   final refresh = ValueNotifier<int>(0);

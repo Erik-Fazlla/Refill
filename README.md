@@ -38,21 +38,22 @@ lib/
   engine/    RefillEngine: the single write path (write → replan → schedule)
   notify/    flutter_local_notifications scheduler, background action handler
   health/    Health Connect sync (append-only, one record per entry)
-  widget/    home-screen widget sync and background callback
+  widget/    home-screen widget sync and its tap queue
   features/  onboarding, today, supplements, history, time marks, settings
   ui/        theme, bottle gauge, printable marks strip, shared dialogs
 ```
 
 - **One write path.** Every change, from the app, a notification button or the widget, goes through `RefillEngine`. It writes to the database, rebuilds the day's plan with the pure planner, then reschedules notifications and refreshes the widget.
 - **Pure planner.** `core/` has no Flutter or plugin imports, so the scheduling rules are plain unit tests with an injected clock.
-- **Background isolates.** Notification and widget buttons run in a background isolate that opens the same SQLite file (WAL mode, busy timeout) and runs the same engine, so they work with the app closed.
+- **Background isolates.** Notification and widget buttons run in a background isolate that opens the same SQLite file (WAL mode, busy timeout) and runs the same engine, so they work with the app closed. A widget tap is saved to disk before anything else and logged once, so a killed process delays it but never loses it.
+- **Stable reminders.** Reminder times are spaced from the last logged drink, not from the moment the app is opened, so opening Refill without drinking never postpones one.
 - **Schema migrations.** drift with tested v1 → v2 → v3 migrations that keep existing data. Older backups restore with defaults for newer fields.
 
 The design specs and implementation plans are in [`docs/`](docs/).
 
 ## Tests
 
-165 tests across 27 files: planner and pace rules, reminder limits, engine replanning, database migrations, backup round-trips, Health Connect sync, stock alerts, the widget's background callback, and widget tests for every screen.
+186 tests across 29 files: planner and pace rules, reminder limits, engine replanning, database migrations, backup round-trips, Health Connect sync, stock alerts, the widget's tap queue, whole simulated days, and widget tests for every screen.
 
 ```powershell
 flutter test

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:home_widget/home_widget.dart';
 
 import 'app/app_scope.dart';
 import 'app/refill_app.dart';
@@ -19,6 +18,7 @@ import 'notify/local_reminder_scheduler.dart';
 import 'notify/platform_services.dart';
 import 'notify/reminder_specs.dart';
 import 'widget/home_widget_sync.dart';
+import 'widget/widget_taps.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,23 +29,24 @@ Future<void> main() async {
   final plugin = FlutterLocalNotificationsPlugin();
   final scheduler = LocalReminderScheduler(plugin, dbPath: dbPath);
   final healthSync = HealthSync(repo: repo, sink: HealthConnectSink());
+  final engine = RefillEngine(
+    repo: repo,
+    scheduler: scheduler,
+    // Every in-app write, app start and resume replan, so intake reaches
+    // Health Connect soon after it is logged. Intake logged from a
+    // notification or the widget goes out at the next start or resume.
+    onReplanned: (snap) async {
+      await pushHomeWidget(snap);
+      unawaited(healthSync.run().catchError((Object _) => 0));
+    },
+  );
   final services = AppServices(
     repo: repo,
-    engine: RefillEngine(
-      repo: repo,
-      scheduler: scheduler,
-      // Every in-app write, app start and resume replan, so intake reaches
-      // Health Connect soon after it is logged. Intake logged from a
-      // notification or the widget goes out at the next start or resume.
-      onReplanned: (snap) async {
-        await pushHomeWidget(snap);
-        unawaited(healthSync.run().catchError((Object _) => 0));
-      },
-    ),
+    engine: engine,
     platform: DevicePlatformServices(plugin),
+    logWidgetTaps: () => logWidgetTaps(engine),
   );
   await LocalReminderScheduler.initialize(plugin, onResponse: (r) => _onResponse(r, services, scheduler));
-  await HomeWidget.registerInteractivityCallback(refillWidgetCallback);
   runApp(RefillApp(services: services));
 
   final launch = await plugin.getNotificationAppLaunchDetails();
@@ -54,8 +55,7 @@ Future<void> main() async {
     await _onResponse(response, services, scheduler);
   }
   // App start covers reboot, timezone change and day rollover.
-  await services.engine.replan();
-  services.changed();
+  await services.refreshDay();
 }
 
 Future<void> _onResponse(NotificationResponse response, AppServices services, LocalReminderScheduler scheduler) async {
@@ -68,6 +68,11 @@ Future<void> _onResponse(NotificationResponse response, AppServices services, Lo
   }
   if (action == ReminderAction.later) {
     await scheduler.snooze(response.id, payload);
+    try {
+      await services.engine.recordLater(payload);
+    } catch (_) {
+      // Worst case the nudge comes too.
+    }
     return;
   }
   try {

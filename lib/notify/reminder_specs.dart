@@ -6,7 +6,6 @@ import '../core/models.dart';
 import '../core/planner.dart';
 import '../core/supplement_rules.dart';
 
-const nudgeDelay = Duration(minutes: 20);
 const goalReachedId = 950;
 
 /// Low-stock alerts use 960..989 (one per supplement, id % 30).
@@ -80,6 +79,10 @@ class ReminderPayload {
     dbPath: dbPath ?? this.dbPath,
   );
 
+  /// Tells reminders at the same time apart: 0 for water (alone or merged),
+  /// else the supplement.
+  int get nudgeRef => kind == NotificationKind.supplement ? ref : 0;
+
   ReminderPayload asNudge() => _copy(isNudge: true);
   ReminderPayload withDbPath(String path) => _copy(dbPath: path);
 
@@ -146,8 +149,11 @@ List<ReminderSpec> buildReminders({
   required Map<int, SupplementSpec> supplements,
   Set<int>? todayNotify,
   List<Set<int>>? upcomingNotify,
+  bool nudgeMissed = false,
+  DateTime? now,
 }) => [
   if (today != null) ..._forDay(today, 0, settings, supplements, todayNotify),
+  if (today != null && now != null) ..._pendingNudges(today, settings, supplements, now, checkpoint: nudgeMissed),
   for (var i = 0; i < upcoming.length; i++) ..._forDay(upcoming[i], i + 1, settings, supplements, upcomingNotify?[i]),
 ];
 
@@ -156,13 +162,85 @@ const snoozeIdBase = 5000;
 
 int snoozeIdFor(int id) => id >= snoozeIdBase ? id : id + snoozeIdBase;
 
-/// The nudge paired with reminder [id], or null if [id] has none (or is a nudge).
-int? nudgeIdFor(int id) {
-  final base = id % snoozeIdBase;
-  final local = base % 1000;
-  if (local >= 100 && local < 400) return base + 300;
-  if (local >= 600 && local < 700) return base + 100;
-  return null;
+/// Whether [a] and [b] belong to the same reminder: the original, its nudge
+/// or a snoozed copy.
+bool sameReminder(ReminderPayload a, ReminderPayload b) =>
+    a.dayKey == b.dayKey && a.scheduledAt.isAtSameMomentAs(b.scheduledAt) && a.nudgeRef == b.nudgeRef;
+
+ReminderPayload _checkpointPayload(
+  Checkpoint c,
+  int ref,
+  int dayKey,
+  RefillSettings settings,
+  List<SupplementSpec> pills,
+) {
+  final title = pills.isEmpty ? checkpointTitle(c) : '${checkpointTitle(c)} + ${pills.map((p) => p.name).join(', ')}';
+  return ReminderPayload(
+    kind: pills.isEmpty ? NotificationKind.checkpoint : NotificationKind.merged,
+    dayKey: dayKey,
+    ref: ref,
+    scheduledAt: c.at,
+    supplementIds: [for (final p in pills) p.id],
+    snoozeMinutes: settings.snoozeMinutes,
+    title: title,
+    body: '${c.targetTotalMl} of ${settings.goalMl} ml by ${hhmm(c.at)}',
+  );
+}
+
+ReminderPayload _supplementPayload(SupplementSpec sup, DateTime at, int dayKey, RefillSettings settings) =>
+    ReminderPayload(
+      kind: NotificationKind.supplement,
+      dayKey: dayKey,
+      ref: sup.id,
+      scheduledAt: at,
+      supplementIds: [sup.id],
+      snoozeMinutes: settings.snoozeMinutes,
+      title: '${sup.name} · ${sup.dose}',
+      body:
+          'Time for your ${sup.name}${switch (timingLabel(sup.timing)) {
+            null => '',
+            final t => ', $t',
+          }}',
+    );
+
+/// Nudges for reminders that already fired and are still unanswered. A replan
+/// cancels everything pending, so without these, opening the app would drop them.
+List<ReminderSpec> _pendingNudges(
+  Plan plan,
+  RefillSettings settings,
+  Map<int, SupplementSpec> supplements,
+  DateTime now, {
+  required bool checkpoint,
+}) {
+  final key = dayKey(plan.logicalDay);
+  final out = <ReminderSpec>[];
+  void add(int id, ReminderPayload payload) {
+    final at = payload.scheduledAt.add(nudgeDelay);
+    if (!at.isAfter(now)) return;
+    out.add(
+      ReminderSpec(
+        id: id,
+        at: at,
+        title: payload.title,
+        body: payload.body,
+        payload: payload.asNudge(),
+        actions: actionsFor(payload.kind),
+      ),
+    );
+  }
+
+  final pills = <SupplementSpec>[];
+  for (final (j, r) in plan.overdueSupplements.indexed) {
+    final sup = supplements[r.supplementId];
+    if (sup == null) continue;
+    if (checkpoint && r.mergedCheckpointIndex == -1) {
+      pills.add(sup);
+    } else {
+      add(750 + j, _supplementPayload(sup, r.at, key, settings));
+    }
+  }
+  if (checkpoint) add(499, _checkpointPayload(plan.missed.last, 99, key, settings, pills));
+  return out;
 }
 
 /// [notify] lists the checkpoints that get a notification (null: all). A
@@ -211,22 +289,7 @@ List<ReminderSpec> _forDay(
     if (!notifies(i)) continue;
     final c = plan.checkpoints[i];
     final pills = merged[i] ?? const <SupplementSpec>[];
-    final title = pills.isEmpty ? checkpointTitle(c) : '${checkpointTitle(c)} + ${pills.map((p) => p.name).join(', ')}';
-    addWithNudge(
-      base + 100 + i,
-      base + 400 + i,
-      c.at,
-      ReminderPayload(
-        kind: pills.isEmpty ? NotificationKind.checkpoint : NotificationKind.merged,
-        dayKey: key,
-        ref: i,
-        scheduledAt: c.at,
-        supplementIds: [for (final p in pills) p.id],
-        snoozeMinutes: settings.snoozeMinutes,
-        title: title,
-        body: '${c.targetTotalMl} of ${settings.goalMl} ml by ${hhmm(c.at)}',
-      ),
-    );
+    addWithNudge(base + 100 + i, base + 400 + i, c.at, _checkpointPayload(c, i, key, settings, pills));
   }
 
   var j = 0;
@@ -236,25 +299,7 @@ List<ReminderSpec> _forDay(
     final sup = supplements[r.supplementId];
     if (sup == null) continue;
     final at = index == null ? r.at : supplementFireTime(sup, window);
-    addWithNudge(
-      base + 600 + j,
-      base + 700 + j,
-      at,
-      ReminderPayload(
-        kind: NotificationKind.supplement,
-        dayKey: key,
-        ref: sup.id,
-        scheduledAt: at,
-        supplementIds: [sup.id],
-        snoozeMinutes: settings.snoozeMinutes,
-        title: '${sup.name} · ${sup.dose}',
-        body:
-            'Time for your ${sup.name}${switch (timingLabel(sup.timing)) {
-              null => '',
-              final t => ', $t',
-            }}',
-      ),
-    );
+    addWithNudge(base + 600 + j, base + 700 + j, at, _supplementPayload(sup, at, key, settings));
     j++;
   }
 

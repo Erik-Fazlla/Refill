@@ -24,27 +24,43 @@ List<int> pickSpread(int count, int allowed) {
 ///
 /// Quiet mode (today only) silences checkpoints the user is already past on
 /// the ideal pace. The daily budget then keeps an even spread of the rest;
-/// [shownToday] reminders already used part of today's budget.
+/// [shownToday] reminders already used part of today's budget, [shownBeforePlan]
+/// of them before the plan's anchor.
 Set<int> notifyingCheckpoints({
   required Plan plan,
   required RefillSettings settings,
   required bool isToday,
   int consumedMl = 0,
   int shownToday = 0,
+  int shownBeforePlan = 0,
 }) {
-  var candidates = [for (var i = 0; i < plan.checkpoints.length; i++) i];
+  // Missed checkpoints stay in the count (as negative indexes), so the same
+  // reminders are picked however often the day is replanned.
+  final skipped = plan.missed.length;
+  final all = [...plan.missed, ...plan.checkpoints];
+  var candidates = [for (var i = 0; i < all.length; i++) i - skipped];
   if (isToday && settings.onlyWhenBehind) {
     candidates = [
       for (final i in candidates)
-        if (consumedMl < idealTotalAt(settings, plan.logicalDay, plan.checkpoints[i].at)) i,
+        if (consumedMl < idealTotalAt(settings, plan.logicalDay, all[i + skipped].at)) i,
     ];
   }
   final budget = settings.reminderBudget;
   if (budget != null) {
+    final planned = budget - (isToday ? shownBeforePlan : 0);
+    candidates = [for (final k in pickSpread(candidates.length, planned)) candidates[k]];
+    final ahead = [
+      for (final i in candidates)
+        if (i >= 0) i,
+    ];
+    // Only matters if the budget was lowered after reminders already fired.
     final left = budget - (isToday ? shownToday : 0);
-    candidates = [for (final k in pickSpread(candidates.length, left)) candidates[k]];
+    return {for (final k in pickSpread(ahead.length, left)) ahead[k]};
   }
-  return candidates.toSet();
+  return {
+    for (final i in candidates)
+      if (i >= 0) i,
+  };
 }
 
 /// Reminders a fixed half-bottle schedule would have sent by [now], minus

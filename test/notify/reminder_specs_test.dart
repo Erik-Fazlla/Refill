@@ -85,13 +85,15 @@ void main() {
     expect(specs.map((s) => s.id), containsAll([1100, 1101, 1400, 1401, 2100, 2400]));
   });
 
-  test('nudge and snooze ids', () {
-    expect(nudgeIdFor(100), 400);
-    expect(nudgeIdFor(1103), 1403);
-    expect(nudgeIdFor(601), 701);
-    expect(nudgeIdFor(400), isNull);
-    expect(nudgeIdFor(900), isNull);
-    expect(nudgeIdFor(snoozeIdFor(100)), 400);
+  test('a nudge belongs to its own reminder, whatever its id', () {
+    final specs = build(today: dayPlan());
+    ReminderPayload p(int id) => specs.firstWhere((s) => s.id == id).payload;
+    expect(sameReminder(p(100), p(400)), isTrue);
+    expect(sameReminder(p(100), p(401)), isFalse);
+    expect(sameReminder(p(100), p(1100)), isFalse);
+  });
+
+  test('snooze ids', () {
     expect(snoozeIdFor(100), 5100);
     expect(snoozeIdFor(5100), 5100);
   });

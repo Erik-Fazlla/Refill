@@ -71,7 +71,7 @@ enum SupplementStatus { taken, skipped }
 
 enum SupplementTiming { any, withFood, emptyStomach }
 
-enum NotificationKind { checkpoint, nudge, supplement, merged, dayEnd, goalReached }
+enum NotificationKind { checkpoint, nudge, supplement, merged, dayEnd, goalReached, widget }
 
 /// A supplement as the planner sees it. [weekdays] uses DateTime.weekday (1 = Monday … 7 = Sunday).
 class SupplementSpec {
